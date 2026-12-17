@@ -101,24 +101,119 @@ const UI = {
   },
 
   // ---- Game screen ----
-  renderScoreboard() {
-    const c = document.getElementById('scoreboard');
-    c.innerHTML = Game.state.players.map((p, i) => {
-      const turnCount = p.turns.length;
-      const avg = turnCount > 0 ? (p.score / turnCount).toFixed(1) : '—';
-      const qStr = p.qwirkles > 0 ? `Q×${p.qwirkles}` : '';
-      return `<div class="player-row ${i === Game.state.currentPlayer ? 'active' : ''}">
-        <span class="p-name">${this.esc(p.name)}</span>
-        <div class="p-stats">
-          ${qStr ? `<span class="p-qwirkles">${qStr}</span>` : ''}
-          <span class="p-avg">${avg !== '—' ? avg + '/t' : ''}</span>
-          <span class="p-score">${p.score}</span>
-        </div>
-      </div>`;
-    }).join('');
+  gridExpanded: false,
 
+  renderScoreboard() {
+    this.renderRaceTrack();
+    this.renderScoreGrid();
     document.getElementById('whose-turn').textContent = Game.state.players[Game.state.currentPlayer].name;
     document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
+  },
+
+  renderRaceTrack() {
+    const track = document.getElementById('race-track');
+    const maxScale = Game.TRACK_MAX;
+
+    // Build tick marks at every 50-point interval
+    const ticks = [];
+    for (let t = 0; t <= maxScale; t += 50) {
+      ticks.push(`<span class="track-tick" style="left:${(t / maxScale) * 100}%">${t}</span>`);
+    }
+
+    track.innerHTML = `
+      <div class="track-header">
+        <span class="track-title">Racetrack</span>
+      </div>
+      ${Game.state.players.map((p, i) => {
+        const pct = maxScale > 0 ? (p.score / maxScale) * 100 : 0;
+        const isActive = i === Game.state.currentPlayer;
+        const initials = p.name.charAt(0).toUpperCase();
+        return `<div class="track-lane ${isActive ? 'active' : ''}">
+          <div class="lane-label">
+            <span class="lane-avatar" style="background:${p.color}">${this.esc(initials)}</span>
+            <span class="lane-name">${this.esc(p.name)}</span>
+          </div>
+          <div class="lane-bar-wrap">
+            <div class="lane-bar" style="width:${Math.min(pct, 100)}%;background:${p.color}"></div>
+          </div>
+          <span class="lane-score">${p.score}</span>
+        </div>`;
+      }).join('')}
+      <div class="track-scale">${ticks.join('')}</div>
+    `;
+  },
+
+  renderScoreGrid() {
+    const grid = document.getElementById('score-grid');
+    const totalRounds = Game.getTotalRounds();
+    const currentRound = Game.state.round;
+
+    // Determine which rounds to show
+    let visibleRounds = [];
+    if (this.gridExpanded || totalRounds <= 3) {
+      // Show all rounds
+      for (let r = 1; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
+    } else {
+      // Show last 2 completed + current round
+      const startRound = Math.max(1, currentRound - 2);
+      for (let r = startRound; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
+    }
+
+    const showToggle = totalRounds > 3 && !this.gridExpanded;
+    const showCollapse = this.gridExpanded && totalRounds > 3;
+
+    grid.innerHTML = `
+      <table class="grid-table">
+        <thead>
+          <tr>
+            <th class="grid-player-header">Player</th>
+            <th class="grid-total-header">Total</th>
+            ${visibleRounds.map(r => `<th class="grid-round-header ${r === currentRound ? 'current' : ''}">R${r}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${Game.state.players.map((p, pi) => {
+            const isActive = pi === Game.state.currentPlayer;
+            const avg = p.turns.length > 0 ? (p.score / p.turns.length).toFixed(1) : '—';
+            return `<tr class="${isActive ? 'active-row' : ''}">
+              <td class="grid-player-cell">
+                <span class="grid-avatar" style="background:${p.color}">${this.esc(p.name.charAt(0).toUpperCase())}</span>
+                <span class="grid-name">${this.esc(p.name)}</span>
+              </td>
+              <td class="grid-total-cell">${p.score}</td>
+              ${visibleRounds.map(r => {
+                const turn = Game.getPlayerRoundScore(pi, r);
+                if (turn) {
+                  return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}${turn.qwirkle ? '<span class="grid-q">Q</span>' : ''}${turn.endBonus ? '<span class="grid-q">+6</span>' : ''}</td>`;
+                } else if (r === currentRound && isActive) {
+                  return `<td class="grid-score-cell current-turn">▸</td>`;
+                } else {
+                  return `<td class="grid-score-cell empty">—</td>`;
+                }
+              }).join('')}
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      ${showToggle ? '<button class="grid-toggle" id="grid-show-all">Show all rounds ▾</button>' : ''}
+      ${showCollapse ? '<button class="grid-toggle" id="grid-collapse">Show recent ▴</button>' : ''}
+    `;
+
+    // Wire up toggle
+    const showAllBtn = document.getElementById('grid-show-all');
+    if (showAllBtn) {
+      showAllBtn.addEventListener('click', () => {
+        this.gridExpanded = true;
+        this.renderScoreGrid();
+      });
+    }
+    const collapseBtn = document.getElementById('grid-collapse');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        this.gridExpanded = false;
+        this.renderScoreGrid();
+      });
+    }
   },
 
   updateEntryDisplay() {
@@ -262,6 +357,7 @@ const UI = {
     // Start game
     document.getElementById('start-btn').addEventListener('click', () => {
       Game.startGame();
+      this.gridExpanded = false;
       this.showScreen('game-screen');
       this.renderScoreboard();
       this.updateEntryDisplay();

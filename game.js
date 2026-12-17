@@ -18,10 +18,24 @@
 
 const Game = {
 
+  // ---- Color palette for player avatars ----
+  PLAYER_COLORS: [
+    '#6366f1', // indigo
+    '#ec4899', // pink
+    '#14b8a6', // teal
+    '#f59e0b', // amber
+    '#8b5cf6', // violet
+    '#ef4444', // red
+    '#06b6d4', // cyan
+    '#84cc16', // lime
+    '#f97316', // orange
+    '#a855f7', // purple
+  ],
+
   // ---- State ----
   savedPlayers: [],
   roster: [],
-  state: null,        // { players: [{name, score, qwirkles, turns}], currentPlayer, round }
+  state: null,        // { players: [{name, score, qwirkles, turns, color}], currentPlayer, round }
   entryScore: 0,
   entryQwirkle: false,
   editingTurn: null,   // { playerIdx, turnIdx } or null
@@ -79,18 +93,45 @@ const Game = {
 
   // ---- Game lifecycle ----
   startGame() {
+    // Shuffle colors and assign one per player
+    const shuffled = [...this.PLAYER_COLORS].sort(() => Math.random() - 0.5);
+
     this.state = {
-      players: this.roster.map(name => ({
+      players: this.roster.map((name, i) => ({
         name,
         score: 0,
         qwirkles: 0,
-        turns: []
+        turns: [],
+        color: shuffled[i % shuffled.length]
       })),
       currentPlayer: 0,
       round: 1
     };
     this.lastPlayerIdx = -1;
     this.resetEntry();
+  },
+
+  // ---- Score helpers for grid display ----
+  TRACK_MAX: 200,  // Fixed race-track scale (points)
+
+  getMaxScore() {
+    if (!this.state) return this.TRACK_MAX;
+    return this.TRACK_MAX;
+  },
+
+  getPlayerRoundScore(playerIdx, round) {
+    // round is 1-based, matches turn index + 1
+    const p = this.state.players[playerIdx];
+    const turnIdx = round - 1;
+    if (turnIdx < p.turns.length) {
+      return p.turns[turnIdx];
+    }
+    return null;
+  },
+
+  getTotalRounds() {
+    if (!this.state) return 0;
+    return Math.max(...this.state.players.map(p => p.turns.length), 0);
   },
 
   getEndBonusPlayerIdx() {
