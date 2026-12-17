@@ -430,6 +430,14 @@ input:focus-visible {
   min-width: 44px;
 }
 
+.grid-average-header {
+  min-width: 44px;
+}
+
+.grid-qwirkles-header {
+  min-width: 36px;
+}
+
 .grid-round-header {
   min-width: 36px;
 }
@@ -481,6 +489,20 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 700;
+}
+
+.grid-average-cell {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.grid-qwirkles-cell {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .grid-score-cell {

@@ -168,6 +168,8 @@ const UI = {
           <tr>
             <th class="grid-player-header">Player</th>
             <th class="grid-total-header">Total</th>
+            <th class="grid-average-header">Avg</th>
+            <th class="grid-qwirkles-header" title="Total Qwirkles">Q</th>
             ${visibleRounds.map(r => `<th class="grid-round-header ${r === currentRound ? 'current' : ''}">R${r}</th>`).join('')}
           </tr>
         </thead>
@@ -181,6 +183,8 @@ const UI = {
                 <span class="grid-name">${this.esc(p.name)}</span>
               </td>
               <td class="grid-total-cell">${p.score}</td>
+              <td class="grid-average-cell">${avg}</td>
+              <td class="grid-qwirkles-cell">${p.qwirkles}</td>
               ${visibleRounds.map(r => {
                 const turn = Game.getPlayerRoundScore(pi, r);
                 if (turn) {
