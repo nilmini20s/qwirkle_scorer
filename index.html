@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!--
+  index.html — Qwirkle Score Tracker
+
+  Entry point for the app. This file contains only the HTML
+  structure (screens, modals, buttons, inputs) and links to
+  the other three files:
+
+    styles.css  — all visual styling and dark mode
+    game.js     — scoring logic, state, and rules (no UI code)
+    ui.js       — DOM rendering and event handling (calls Game methods)
+
+  To run: open this file directly in any browser, or serve the
+  folder with a local dev server. No build step required.
+
+  Player names are saved in the browser's localStorage, so they
+  persist between sessions on the same device and browser.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Qwirkle Scorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ SETUP SCREEN ============ -->
+<div id="setup-screen" class="screen active setup">
+  <h1>Qwirkle</h1>
+
+  <div class="setup-section">
+    <h2>Saved Players</h2>
+    <div id="saved-players" class="saved-players"></div>
+    <button id="manage-saved-btn" class="manage-saved-btn" style="display:none">Manage saved players</button>
+  </div>
+
+  <div class="setup-section">
+    <h2>Add Player</h2>
+    <div class="add-player-row">
+      <input type="text" id="new-player-input" placeholder="Enter name" maxlength="20" autocomplete="off">
+      <button id="add-player-btn">Add</button>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h2>Turn Order <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text-muted)">(drag or use arrows to reorder by seating)</span></h2>
+    <div id="roster" class="roster"></div>
+  </div>
+
+  <button id="start-btn" class="start-btn" disabled>Start Game</button>
+</div>
+
+<!-- ============ GAME SCREEN ============ -->
+<div id="game-screen" class="screen game">
+  <div class="game-topbar">
+    <span class="game-title">Qwirkle</span>
+    <div class="topbar-btns">
+      <button id="history-btn">History</button>
+      <button id="end-game-btn" class="end-game-btn">End Game</button>
+    </div>
+  </div>
+  <div id="scoreboard" class="scoreboard"></div>
+  <div class="score-entry">
+    <div class="entry-header">
+      <span class="turn-label">Turn: <span id="whose-turn" class="whose"></span></span>
+      <span id="turn-count" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+    </div>
+    <div class="entry-display">
+      <span id="current-score" class="current-score">0</span>
+      <span id="qwirkle-badge" class="qwirkle-badge">Q!</span>
+    </div>
+    <div class="number-grid">
+      <button class="num-btn" data-val="1">1</button>
+      <button class="num-btn" data-val="2">2</button>
+      <button class="num-btn" data-val="3">3</button>
+      <button class="num-btn" data-val="4">4</button>
+      <button class="num-btn" data-val="5">5</button>
+      <button class="num-btn" data-val="6">6</button>
+      <button class="num-btn" data-val="7">7</button>
+      <button class="num-btn" data-val="8">8</button>
+      <button class="num-btn" data-val="9">9</button>
+      <button class="num-btn" data-val="10">10</button>
+      <button class="num-btn" data-val="11">11</button>
+      <button class="num-btn" data-val="12">12</button>
+      <button class="num-btn" data-val="13">13</button>
+      <button class="num-btn" data-val="14">14</button>
+      <button class="num-btn" data-val="15">15</button>
+      <button class="num-btn" data-val="16">16</button>
+      <button class="num-btn" data-val="17">17</button>
+      <button class="num-btn" data-val="18">18</button>
+      <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
+      <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
+      <button class="num-btn" id="backspace-btn" style="font-size:20px">⌫</button>
+      <button class="num-btn" data-val="0">0</button>
+    </div>
+    <div class="action-row">
+      <button class="clear-btn" id="clear-btn">Clear</button>
+      <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HISTORY MODAL ============ -->
+<div id="history-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Turn History</h2>
+      <button id="close-history">Done</button>
+    </div>
+    <div id="history-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- ============ EDIT MODAL ============ -->
+<div id="edit-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="edit-title">Edit Turn</h2>
+      <button id="close-edit">Cancel</button>
+    </div>
+    <div class="edit-modal-content">
+      <label for="edit-score-input">Score</label>
+      <input type="number" id="edit-score-input" min="0" max="99">
+      <button id="edit-qwirkle" class="edit-qwirkle-toggle">QWIRKLE</button>
+      <div class="edit-actions">
+        <button class="edit-cancel" id="edit-cancel-btn">Cancel</button>
+        <button class="edit-save" id="edit-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ KEYPAD MODAL ============ -->
+<div id="keypad-modal" class="modal-overlay">
+  <div class="modal" style="max-height:auto;border-radius:16px 16px 0 0;">
+    <div class="modal-header">
+      <h2>Enter Score</h2>
+      <button id="close-keypad">Cancel</button>
+    </div>
+    <div style="padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;">
+      <input type="number" id="keypad-input" min="0" max="99" style="font-family:var(--font-mono);font-size:36px;font-weight:700;text-align:center;width:140px;padding:10px;border-radius:var(--radius);" inputmode="numeric">
+      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Set Score</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONFIRM END MODAL ============ -->
+<div id="confirm-end-modal" class="modal-overlay">
+  <div class="modal" style="border-radius:16px 16px 0 0">
+    <div class="modal-header">
+      <h2>End Game?</h2>
+      <button id="cancel-end">Cancel</button>
+    </div>
+    <div style="padding:20px 16px;text-align:center;">
+      <p id="end-game-msg" style="font-size:16px;margin:0 0 16px;"></p>
+      <div class="edit-actions">
+        <button class="edit-cancel" id="cancel-end-btn">Cancel</button>
+        <button class="edit-save" id="confirm-end-btn" style="background:var(--danger)">End Game</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MANAGE SAVED MODAL ============ -->
+<div id="manage-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Manage Saved Players</h2>
+      <button id="close-manage">Done</button>
+    </div>
+    <div id="manage-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- ============ END GAME SCREEN ============ -->
+<div id="end-screen" class="screen end-screen">
+  <h1>Game Over</h1>
+  <div id="winner-display" class="winner-name"></div>
+  <div id="final-scores" class="final-scores"></div>
+  <button id="new-game-btn" class="new-game-btn">New Game</button>
+</div>
+
+<!-- Scripts: game logic first, then UI layer -->
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
