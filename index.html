@@ -59,13 +59,16 @@
   <div class="game-topbar">
     <span class="game-title">Qwirkle</span>
     <div class="topbar-btns">
-      <button id="history-btn">History</button>
       <button id="end-game-btn" class="end-game-btn">End Game</button>
     </div>
   </div>
   <div class="game-body">
     <div id="race-track" class="race-track"></div>
     <div id="score-grid" class="score-grid"></div>
+    <div id="winner-banner" class="winner-popup" hidden>
+      <span id="winner-display" class="winner-name"></span>
+      <button id="new-game-btn" class="new-game-btn">New Game</button>
+    </div>
   </div>
   <div class="score-entry">
     <div class="entry-header">
@@ -104,36 +107,6 @@
     <div class="action-row">
       <button class="clear-btn" id="clear-btn">Clear</button>
       <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ HISTORY MODAL ============ -->
-<div id="history-modal" class="modal-overlay">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>Turn History</h2>
-      <button id="close-history">Done</button>
-    </div>
-    <div id="history-body" class="modal-body"></div>
-  </div>
-</div>
-
-<!-- ============ EDIT MODAL ============ -->
-<div id="edit-modal" class="modal-overlay">
-  <div class="modal">
-    <div class="modal-header">
-      <h2 id="edit-title">Edit Turn</h2>
-      <button id="close-edit">Cancel</button>
-    </div>
-    <div class="edit-modal-content">
-      <label for="edit-score-input">Score</label>
-      <input type="number" id="edit-score-input" min="0" max="99">
-      <button id="edit-qwirkle" class="edit-qwirkle-toggle">QWIRKLE</button>
-      <div class="edit-actions">
-        <button class="edit-cancel" id="edit-cancel-btn">Cancel</button>
-        <button class="edit-save" id="edit-save-btn">Save</button>
-      </div>
     </div>
   </div>
 </div>
@@ -178,14 +151,6 @@
     </div>
     <div id="manage-body" class="modal-body"></div>
   </div>
-</div>
-
-<!-- ============ END GAME SCREEN ============ -->
-<div id="end-screen" class="screen end-screen">
-  <h1>Game Over</h1>
-  <div id="winner-display" class="winner-name"></div>
-  <div id="final-scores" class="final-scores"></div>
-  <button id="new-game-btn" class="new-game-btn">New Game</button>
 </div>
 
 <!-- Scripts: game logic first, then UI layer -->

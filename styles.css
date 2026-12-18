@@ -37,6 +37,36 @@
   color-scheme: light;
 }
 
+.winner-popup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px;
+  padding: 12px 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.winner-popup[hidden] {
+  display: none;
+}
+
+.winner-popup .winner-name {
+  font-size: 18px;
+  flex: 1;
+  text-align: center;
+}
+
+.winner-popup .new-game-btn {
+  width: auto;
+  max-width: none;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #161618;
@@ -52,6 +82,11 @@
     --danger: #ef4444;
     --success: #22c55e;
     color-scheme: dark;
+  }
+
+  .score-entry.finished {
+    opacity: 0.65;
+    pointer-events: none;
   }
 }
 
@@ -730,6 +765,11 @@ input:focus-visible {
   color: var(--danger);
 }
 
+.topbar-btns .end-game-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ============ MODALS ============ */
 .modal-overlay {
   display: none;
@@ -792,29 +832,9 @@ input:focus-visible {
 
 .history-turn:last-child { border-bottom: none; }
 
-.history-turn .ht-round {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
-  min-width: 28px;
-}
-
 .history-turn .ht-name {
   font-weight: 500;
   flex: 1;
-}
-
-.history-turn .ht-q {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.history-turn .ht-score {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  min-width: 32px;
-  text-align: right;
 }
 
 .history-turn .ht-edit {
@@ -831,46 +851,6 @@ input:focus-visible {
   color: var(--text-muted);
   padding: 40px 0;
   font-size: 15px;
-}
-
-/* edit modal */
-.edit-modal-content {
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: center;
-}
-
-.edit-modal-content label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.edit-modal-content input[type="number"] {
-  font-family: var(--font-mono);
-  font-size: 28px;
-  font-weight: 700;
-  text-align: center;
-  width: 120px;
-  padding: 8px;
-  border-radius: var(--radius);
-}
-
-.edit-qwirkle-toggle {
-  padding: 8px 20px;
-  border-radius: 20px;
-  font-size: 14px;
-  font-weight: 700;
-  background: var(--bg-raised);
-  border: 2px solid var(--border);
-}
-
-.edit-qwirkle-toggle.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
 }
 
 .edit-actions {

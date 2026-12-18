@@ -8,7 +8,6 @@
  *   - Roster management (add, remove, reorder players for a game)
  *   - Game lifecycle (start, submit turns, end with +6 bonus)
  *   - Score entry (keypad input, Qwirkle flag, validation)
- *   - Turn history and editing
  *   - Final results and sorting
  *
  * Everything is exposed through a single global `Game` object.
@@ -38,7 +37,6 @@ const Game = {
   state: null,        // { players: [{name, score, qwirkles, turns, color}], currentPlayer, round }
   entryScore: 0,
   entryQwirkle: false,
-  editingTurn: null,   // { playerIdx, turnIdx } or null
   lastPlayerIdx: -1,
 
   // ---- Persistence ----
@@ -193,24 +191,6 @@ const Game = {
   },
 
   // ---- Turn history ----
-  getAllTurnsInOrder() {
-    if (!this.state) return [];
-    const allTurns = [];
-    const maxTurns = Math.max(...this.state.players.map(p => p.turns.length));
-    for (let t = 0; t < maxTurns; t++) {
-      for (let pi = 0; pi < this.state.players.length; pi++) {
-        if (t < this.state.players[pi].turns.length) {
-          allTurns.push({
-            playerIdx: pi,
-            turnIdx: t,
-            ...this.state.players[pi].turns[t]
-          });
-        }
-      }
-    }
-    return allTurns;
-  },
-
   editTurn(playerIdx, turnIdx, newScore, newQwirkle) {
     const p = this.state.players[playerIdx];
     const turn = p.turns[turnIdx];

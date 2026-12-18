@@ -9,7 +9,6 @@
  * Key responsibilities:
  *   - Rendering the setup screen (saved players, roster, reordering)
  *   - Rendering the in-game scoreboard and score entry keypad
- *   - Turn history modal and turn editing modal
  *   - End-of-game results screen
  *   - Managing saved players (delete from storage)
  *   - All event listeners (buttons, inputs, modals, drag-reorder)
@@ -103,6 +102,7 @@ const UI = {
   // ---- Game screen ----
   gridExpanded: false,
   editingCell: null,  // { playerIdx, round } when inline-editing a score cell
+  gameEnded: false,
 
   renderScoreboard() {
     this.renderRaceTrack();
@@ -290,63 +290,8 @@ const UI = {
     }
   },
 
-  // ---- History ----
-  renderHistory() {
-    const body = document.getElementById('history-body');
-    const allTurns = Game.getAllTurnsInOrder();
-
-    if (allTurns.length === 0) {
-      body.innerHTML = '<div class="history-empty">No turns yet</div>';
-      return;
-    }
-
-    body.innerHTML = allTurns.map(turn => {
-      const p = Game.state.players[turn.playerIdx];
-      const roundNum = turn.turnIdx + 1;
-      return `<div class="history-turn">
-        <span class="ht-round">R${roundNum}</span>
-        <span class="ht-name">${this.esc(p.name)}</span>
-        ${turn.qwirkle ? '<span class="ht-q">Q!</span>' : ''}
-        ${turn.endBonus ? '<span class="ht-q">+6 end</span>' : ''}
-        <span class="ht-score">${turn.score}</span>
-        <button class="ht-edit" data-pi="${turn.playerIdx}" data-ti="${turn.turnIdx}">Edit</button>
-      </div>`;
-    }).join('');
-
-    body.querySelectorAll('.ht-edit').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.openEditModal(parseInt(btn.dataset.pi), parseInt(btn.dataset.ti));
-      });
-    });
-  },
-
-  openEditModal(playerIdx, turnIdx) {
-    Game.editingTurn = { playerIdx, turnIdx };
-    const turn = Game.state.players[playerIdx].turns[turnIdx];
-    document.getElementById('edit-title').textContent =
-      `Edit: ${Game.state.players[playerIdx].name} — Round ${turnIdx + 1}`;
-    document.getElementById('edit-score-input').value = turn.score;
-    const qBtn = document.getElementById('edit-qwirkle');
-    qBtn.classList.toggle('on', turn.qwirkle);
-    document.getElementById('edit-modal').classList.add('open');
-  },
-
-  saveEdit() {
-    if (!Game.editingTurn) return;
-    const { playerIdx, turnIdx } = Game.editingTurn;
-    const newScore = Math.max(0, parseInt(document.getElementById('edit-score-input').value) || 0);
-    const newQwirkle = document.getElementById('edit-qwirkle').classList.contains('on');
-
-    Game.editTurn(playerIdx, turnIdx, newScore, newQwirkle);
-
-    document.getElementById('edit-modal').classList.remove('open');
-    Game.editingTurn = null;
-    this.renderHistory();
-    this.renderScoreboard();
-  },
-
-  // ---- End screen ----
-  renderEndScreen() {
+  // ---- Winner banner ----
+  renderWinnerBanner() {
     const sorted = Game.getSortedResults();
     const winScore = sorted[0].score;
     const winners = sorted.filter(p => p.score === winScore);
@@ -354,20 +299,16 @@ const UI = {
       ? winners.map(w => w.name).join(' & ') + ' tie!'
       : sorted[0].name + ' wins!';
     document.getElementById('winner-display').textContent = winText;
+    document.getElementById('winner-banner').hidden = false;
+    document.querySelector('.score-entry').classList.add('finished');
+    document.getElementById('end-game-btn').disabled = true;
+  },
 
-    document.getElementById('final-scores').innerHTML = sorted.map((p, i) => {
-      const avg = p.turns.length > 0 ? (p.score / p.turns.length).toFixed(1) : '0';
-      const qStr = p.qwirkles > 0 ? `Q×${p.qwirkles}` : '';
-      return `<div class="final-row ${p.score === winScore ? 'winner' : ''}">
-        <span class="fr-rank">#${i + 1}</span>
-        <span class="fr-name">${this.esc(p.name)}</span>
-        <div class="fr-stats">
-          ${qStr ? `<span class="fr-q">${qStr}</span>` : ''}
-          <span class="fr-avg">${avg}/t</span>
-          <span class="fr-score">${p.score}</span>
-        </div>
-      </div>`;
-    }).join('');
+  resetWinnerBanner() {
+    this.gameEnded = false;
+    document.getElementById('winner-banner').hidden = true;
+    document.querySelector('.score-entry').classList.remove('finished');
+    document.getElementById('end-game-btn').disabled = false;
   },
 
   // ---- Manage saved players ----
@@ -424,6 +365,7 @@ const UI = {
       Game.startGame();
       this.gridExpanded = false;
       this.editingCell = null;
+      this.resetWinnerBanner();
       this.showScreen('game-screen');
       this.renderScoreboard();
       this.updateEntryDisplay();
@@ -485,33 +427,9 @@ const UI = {
       this.cancelCellEdit();
     });
 
-    // History
-    document.getElementById('history-btn').addEventListener('click', () => {
-      this.renderHistory();
-      document.getElementById('history-modal').classList.add('open');
-    });
-    document.getElementById('close-history').addEventListener('click', () => {
-      document.getElementById('history-modal').classList.remove('open');
-    });
-
-    // Edit modal
-    document.getElementById('edit-qwirkle').addEventListener('click', () => {
-      document.getElementById('edit-qwirkle').classList.toggle('on');
-    });
-    document.getElementById('close-edit').addEventListener('click', () => {
-      document.getElementById('edit-modal').classList.remove('open');
-      Game.editingTurn = null;
-    });
-    document.getElementById('edit-cancel-btn').addEventListener('click', () => {
-      document.getElementById('edit-modal').classList.remove('open');
-      Game.editingTurn = null;
-    });
-    document.getElementById('edit-save-btn').addEventListener('click', () => {
-      this.saveEdit();
-    });
-
     // End game
     document.getElementById('end-game-btn').addEventListener('click', () => {
+      if (this.gameEnded) return;
       const endIdx = Game.getEndBonusPlayerIdx();
       document.getElementById('end-game-msg').textContent =
         'End the game? +6 will be added to ' + Game.state.players[endIdx].name + ' (last player to score).';
@@ -526,13 +444,15 @@ const UI = {
     document.getElementById('confirm-end-btn').addEventListener('click', () => {
       document.getElementById('confirm-end-modal').classList.remove('open');
       Game.endGame();
-      this.showScreen('end-screen');
-      this.renderEndScreen();
+      this.gameEnded = true;
+      this.renderScoreboard();
+      this.renderWinnerBanner();
     });
 
     // New game
     document.getElementById('new-game-btn').addEventListener('click', () => {
       Game.resetForNewGame();
+      this.resetWinnerBanner();
       this.showScreen('setup-screen');
       this.renderSavedPlayers();
       this.renderRoster();
@@ -554,7 +474,6 @@ const UI = {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
           overlay.classList.remove('open');
-          Game.editingTurn = null;
         }
       });
     });
