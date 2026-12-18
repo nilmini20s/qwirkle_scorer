@@ -432,7 +432,7 @@ const UI = {
       if (this.gameEnded) return;
       const endIdx = Game.getEndBonusPlayerIdx();
       document.getElementById('end-game-msg').textContent =
-        'End the game? +6 will be added to ' + Game.state.players[endIdx].name + ' (last player to score).';
+        'End the game? +6 will be added to ' + Game.state.players[endIdx].name + '.';
       document.getElementById('confirm-end-modal').classList.add('open');
     });
     document.getElementById('cancel-end').addEventListener('click', () => {
