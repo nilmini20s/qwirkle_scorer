@@ -39,6 +39,7 @@
 }
 
 .winner-popup {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -66,6 +67,42 @@
   max-width: none;
   padding: 8px 14px;
   font-size: 13px;
+}
+
+.winner-confetti {
+  position: absolute;
+  inset: -12px 0 -36px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--confetti-color);
+  opacity: 0;
+}
+
+.winner-popup.celebrate .confetti-piece {
+  animation: confetti-fall var(--duration) ease-out var(--delay) forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 90px, 0) rotate(540deg);
+  }
 }
 
 @media (prefers-color-scheme: dark) {

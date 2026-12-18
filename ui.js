@@ -291,6 +291,23 @@ const UI = {
   },
 
   // ---- Winner banner ----
+  renderConfetti() {
+    const colors = ['#d97706', '#6366f1', '#16a34a', '#dc2626', '#f59e0b', '#3b82f6'];
+    const pieces = [];
+
+    for (let i = 0; i < 24; i++) {
+      const left = (i * 37) % 100;
+      const drift = ((i * 29) % 70) - 35;
+      const delay = (i % 6) * 0.06;
+      const duration = 1.1 + (i % 5) * 0.12;
+      pieces.push(
+        `<span class="confetti-piece" style="--x:${left}%;--drift:${drift}px;--delay:${delay}s;--duration:${duration}s;--confetti-color:${colors[i % colors.length]}"></span>`
+      );
+    }
+
+    document.getElementById('winner-confetti').innerHTML = pieces.join('');
+  },
+
   renderWinnerBanner() {
     const sorted = Game.getSortedResults();
     const winScore = sorted[0].score;
@@ -299,14 +316,19 @@ const UI = {
       ? winners.map(w => w.name).join(' & ') + ' tie!'
       : sorted[0].name + ' wins!';
     document.getElementById('winner-display').textContent = winText;
-    document.getElementById('winner-banner').hidden = false;
+    const banner = document.getElementById('winner-banner');
+    banner.hidden = false;
+    this.renderConfetti();
+    banner.classList.add('celebrate');
     document.querySelector('.score-entry').classList.add('finished');
     document.getElementById('end-game-btn').disabled = true;
   },
 
   resetWinnerBanner() {
     this.gameEnded = false;
-    document.getElementById('winner-banner').hidden = true;
+    const banner = document.getElementById('winner-banner');
+    banner.hidden = true;
+    banner.classList.remove('celebrate');
     document.querySelector('.score-entry').classList.remove('finished');
     document.getElementById('end-game-btn').disabled = false;
   },
