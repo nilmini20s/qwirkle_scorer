@@ -102,6 +102,7 @@ const UI = {
 
   // ---- Game screen ----
   gridExpanded: false,
+  editingCell: null,  // { playerIdx, round } when inline-editing a score cell
 
   renderScoreboard() {
     this.renderRaceTrack();
@@ -187,8 +188,11 @@ const UI = {
               <td class="grid-qwirkles-cell">${p.qwirkles}</td>
               ${visibleRounds.map(r => {
                 const turn = Game.getPlayerRoundScore(pi, r);
-                if (turn) {
-                  return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}${turn.qwirkle ? '<span class="grid-q">Q</span>' : ''}${turn.endBonus ? '<span class="grid-q">+6</span>' : ''}</td>`;
+                const isEditing = this.editingCell && this.editingCell.playerIdx === pi && this.editingCell.round === r;
+                if (turn && !turn.endBonus) {
+                  return `<td class="grid-score-cell tappable ${turn.qwirkle ? 'qwirkle' : ''} ${isEditing ? 'editing' : ''}" data-pi="${pi}" data-round="${r}">${turn.score}${turn.qwirkle ? '<span class="grid-q">Q</span>' : ''}</td>`;
+                } else if (turn && turn.endBonus) {
+                  return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
                 } else if (r === currentRound && isActive) {
                   return `<td class="grid-score-cell current-turn">▸</td>`;
                 } else {
@@ -218,6 +222,45 @@ const UI = {
         this.renderScoreGrid();
       });
     }
+
+    // Wire up tappable score cells for inline editing
+    grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
+      cell.addEventListener('click', () => {
+        this.startCellEdit(parseInt(cell.dataset.pi), parseInt(cell.dataset.round));
+      });
+    });
+  },
+
+  // ---- Inline cell editing ----
+  startCellEdit(playerIdx, round) {
+    const turn = Game.getPlayerRoundScore(playerIdx, round);
+    if (!turn || turn.endBonus) return;
+
+    this.editingCell = { playerIdx, round };
+    Game.setEntryScore(turn.score);
+    Game.entryQwirkle = turn.qwirkle;
+
+    this.renderScoreGrid();   // highlight the cell
+    this.updateEntryDisplay();
+  },
+
+  cancelCellEdit() {
+    this.editingCell = null;
+    Game.resetEntry();
+    this.renderScoreGrid();
+    this.updateEntryDisplay();
+  },
+
+  saveCellEdit() {
+    if (!this.editingCell) return;
+    const { playerIdx, round } = this.editingCell;
+    const turnIdx = round - 1;
+    Game.editTurn(playerIdx, turnIdx, Game.entryScore, Game.entryQwirkle);
+
+    this.editingCell = null;
+    Game.resetEntry();
+    this.renderScoreboard();
+    this.updateEntryDisplay();
   },
 
   updateEntryDisplay() {
@@ -226,7 +269,25 @@ const UI = {
     badge.classList.toggle('on', Game.entryQwirkle);
     const toggle = document.getElementById('qwirkle-toggle');
     toggle.classList.toggle('on', Game.entryQwirkle);
-    document.getElementById('confirm-btn').disabled = !Game.canSubmit();
+
+    const confirmBtn = document.getElementById('confirm-btn');
+    const cancelEditBtn = document.getElementById('cancel-edit-inline');
+    const turnLabel = document.querySelector('.turn-label');
+
+    if (this.editingCell) {
+      const p = Game.state.players[this.editingCell.playerIdx];
+      turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
+      confirmBtn.textContent = 'Save Edit';
+      confirmBtn.disabled = false;
+      cancelEditBtn.style.display = 'inline';
+      document.querySelector('.score-entry').classList.add('edit-mode');
+    } else {
+      turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
+      confirmBtn.textContent = 'Submit Turn';
+      confirmBtn.disabled = !Game.canSubmit();
+      cancelEditBtn.style.display = 'none';
+      document.querySelector('.score-entry').classList.remove('edit-mode');
+    }
   },
 
   // ---- History ----
@@ -362,6 +423,7 @@ const UI = {
     document.getElementById('start-btn').addEventListener('click', () => {
       Game.startGame();
       this.gridExpanded = false;
+      this.editingCell = null;
       this.showScreen('game-screen');
       this.renderScoreboard();
       this.updateEntryDisplay();
@@ -409,9 +471,18 @@ const UI = {
       this.updateEntryDisplay();
     });
     document.getElementById('confirm-btn').addEventListener('click', () => {
-      Game.submitTurn();
-      this.renderScoreboard();
-      this.updateEntryDisplay();
+      if (this.editingCell) {
+        this.saveCellEdit();
+      } else {
+        Game.submitTurn();
+        this.renderScoreboard();
+        this.updateEntryDisplay();
+      }
+    });
+
+    // Cancel inline edit
+    document.getElementById('cancel-edit-inline').addEventListener('click', () => {
+      this.cancelCellEdit();
     });
 
     // History

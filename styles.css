@@ -522,6 +522,23 @@ input:focus-visible {
   font-size: 12px;
 }
 
+.grid-score-cell.tappable {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s;
+}
+
+.grid-score-cell.tappable:active {
+  background: var(--bg-raised);
+}
+
+.grid-score-cell.editing {
+  background: var(--active-player);
+  outline: 2px solid var(--active-border);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
 .grid-score-cell.current-turn {
   color: var(--active-border);
   font-weight: 700;
@@ -569,6 +586,20 @@ input:focus-visible {
 
 .entry-header .turn-label .whose {
   color: var(--active-border);
+}
+
+.cancel-edit-inline {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+}
+
+.score-entry.edit-mode {
+  border-top: 2px solid var(--active-border);
 }
 
 .entry-display {
