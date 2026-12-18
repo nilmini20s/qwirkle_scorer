@@ -2,11 +2,14 @@
   build.js — Qwirkle Score Tracker build script
 
   Combines the separate source files (index.html, styles.css,
-  game.js, ui.js) into a single self-contained dist/index.html
+  game.js, ui.js) into a single self-contained docs/index.html
   that can be opened directly in any browser or hosted anywhere.
 
+  The output goes to docs/ (not dist/) so GitHub Pages can serve
+  it directly — just set Pages source to "main" branch, "/docs" folder.
+
   Usage:   node build.js
-  Output:  dist/index.html
+  Output:  docs/index.html
 
   No dependencies required — uses only Node.js built-ins.
 */
@@ -15,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SRC = __dirname;
-const DIST = path.join(SRC, 'dist');
+const DIST = path.join(SRC, 'docs');
 
 // Read source files
 const html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf-8');
@@ -45,4 +48,4 @@ const outPath = path.join(DIST, 'index.html');
 fs.writeFileSync(outPath, output, 'utf-8');
 
 const sizeKB = (Buffer.byteLength(output, 'utf-8') / 1024).toFixed(1);
-console.log(`Built dist/index.html (${sizeKB} KB)`);
+console.log(`Built docs/index.html (${sizeKB} KB)`);
