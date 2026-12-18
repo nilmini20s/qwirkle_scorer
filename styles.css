@@ -32,6 +32,7 @@
   --success: #16a34a;
   --font-body: 'DM Sans', system-ui, sans-serif;
   --font-mono: 'DM Mono', monospace;
+  --font-display: 'Luckiest Guy', 'DM Sans', system-ui, sans-serif;
   --radius: 10px;
   --radius-sm: 6px;
   color-scheme: light;
@@ -166,10 +167,11 @@ input:focus-visible {
 }
 
 .setup h1 {
-  font-size: 28px;
+  font-family: var(--font-display);
+  font-size: 44px;
   font-weight: 700;
   margin: 0;
-  letter-spacing: -0.5px;
+  letter-spacing: 0.5px;
 }
 
 .setup-section {
@@ -743,8 +745,10 @@ input:focus-visible {
 }
 
 .game-topbar .game-title {
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 28px;
+  letter-spacing: 0.5px;
 }
 
 .topbar-btns {
@@ -886,9 +890,11 @@ input:focus-visible {
 }
 
 .winner-name {
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
   color: var(--accent);
+  letter-spacing: 0.5px;
 }
 
 .final-scores {
