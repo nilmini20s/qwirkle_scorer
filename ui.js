@@ -135,7 +135,7 @@ const UI = {
             <span class="lane-name">${this.esc(p.name)}</span>
           </div>
           <div class="lane-bar-wrap">
-            <div class="lane-bar" style="width:${Math.min(pct, 100)}%;background:${p.color}"></div>
+            <div class="lane-bar" style="width:${Math.min(pct, 100)}%;background-color:${p.color}"></div>
           </div>
           <span class="lane-score">${p.score}</span>
         </div>`;
@@ -438,6 +438,7 @@ const UI = {
       if (this.editingCell) {
         this.saveCellEdit();
       } else {
+        const submittedScore = Game.entryScore;
         Game.submitTurn();
         this.renderScoreboard();
         const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
@@ -449,6 +450,24 @@ const UI = {
         if (laneBar) {
           laneBar.classList.add('bar-flash');
           laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
+
+          const trackLane = laneBar.closest('.track-lane');
+          if (trackLane) {
+            const scorePop = document.createElement('span');
+            scorePop.className = 'score-pop';
+            scorePop.textContent = `+${submittedScore}`;
+            scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
+            trackLane.appendChild(scorePop);
+
+            const laneRect = trackLane.getBoundingClientRect();
+            const barRect = laneBar.getBoundingClientRect();
+            scorePop.style.left = `${barRect.right - laneRect.left}px`;
+            scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
+
+            const removePop = () => scorePop.remove();
+            scorePop.addEventListener('animationend', removePop, { once: true });
+            setTimeout(removePop, 800);
+          }
         }
         this.updateEntryDisplay();
       }
