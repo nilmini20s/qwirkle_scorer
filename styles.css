@@ -470,6 +470,15 @@ input:focus-visible {
   min-width: 4px;
 }
 
+.lane-bar.bar-flash {
+  animation: bar-flash 0.5s ease-out;
+}
+
+@keyframes bar-flash {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.5); }
+}
+
 .lane-score {
   font-family: var(--font-mono);
   font-size: 14px;
@@ -568,6 +577,15 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 700;
+}
+
+.grid-total-cell.score-pulse {
+  animation: score-pulse 0.4s ease-out;
+}
+
+@keyframes score-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
 }
 
 .grid-average-cell {

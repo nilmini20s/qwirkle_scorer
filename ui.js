@@ -440,6 +440,16 @@ const UI = {
       } else {
         Game.submitTurn();
         this.renderScoreboard();
+        const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
+        const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
+        if (totalCell) {
+          totalCell.classList.add('score-pulse');
+          totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
+        }
+        if (laneBar) {
+          laneBar.classList.add('bar-flash');
+          laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
+        }
         this.updateEntryDisplay();
       }
     });
