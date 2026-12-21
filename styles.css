@@ -126,6 +126,11 @@
     opacity: 0.65;
     pointer-events: none;
   }
+
+  .num-btn {
+    background: var(--bg-card);
+    border-color: var(--border);
+  }
 }
 
 :root[data-theme="dark"] {
@@ -707,7 +712,7 @@ input:focus-visible {
 .number-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 
@@ -716,13 +721,18 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 600;
   font-family: var(--font-mono);
-  background: var(--bg-raised);
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  min-height: 48px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  min-height: 54px;
 }
 
-.num-btn:active { background: var(--border); }
+.num-btn:active {
+  background: var(--border);
+  box-shadow: none;
+  transform: scale(0.97);
+}
 
 .num-btn.qwirkle-btn {
   background: var(--accent-soft);
@@ -741,7 +751,7 @@ input:focus-visible {
 
 .action-row {
   display: flex;
-  gap: 6px;
+  gap: 10px;
 }
 
 .action-row button {
@@ -761,6 +771,8 @@ input:focus-visible {
 .confirm-btn {
   background: var(--active-border);
   color: #fff;
+  flex: 1.4;
+  box-shadow: 0 2px 6px rgba(99,102,241,0.3);
 }
 
 .confirm-btn:disabled { opacity: 0.4; }
