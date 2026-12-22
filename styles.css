@@ -162,6 +162,11 @@
     animation: none !important;
     transition: none !important;
   }
+
+  .score-entry,
+  .score-sheet-backdrop {
+    transition: none;
+  }
 }
 
 /* -- reset -- */
@@ -675,6 +680,8 @@ input:focus-visible {
 .grid-score-cell.current-turn {
   color: var(--active-border);
   font-weight: 700;
+  cursor: pointer;
+  min-height: 48px;
 }
 
 .grid-q {
@@ -699,9 +706,41 @@ input:focus-visible {
 
 /* score entry panel */
 .score-entry {
+  --sheet-player-color: var(--active-border);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  width: 100%;
+  max-width: 540px;
+  margin: auto;
   background: var(--bg-card);
-  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.3s ease-out;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.score-entry.open {
+  transform: translateY(0);
+}
+
+.score-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease-out;
+}
+
+.score-sheet-backdrop.open {
+  opacity: 1;
+  visibility: visible;
 }
 
 .entry-header {
@@ -713,12 +752,21 @@ input:focus-visible {
 }
 
 .entry-header .turn-label {
-  font-size: 14px;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.entry-header .turn-label .whose {
-  color: var(--active-border);
+.sheet-player-name {
+  color: var(--sheet-player-color);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sheet-round {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-family: var(--font-mono);
 }
 
 .cancel-edit-inline {
@@ -835,6 +883,36 @@ input:focus-visible {
   font-family: var(--font-body) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
+}
+
+.keypad-extra {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.keypad-extra.open {
+  display: flex;
+}
+
+.keypad-extra input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.keypad-extra button {
+  padding: 12px 16px;
+  background: var(--active-border);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--radius);
 }
 
 /* top bar */

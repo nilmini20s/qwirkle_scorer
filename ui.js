@@ -107,8 +107,26 @@ const UI = {
   renderScoreboard() {
     this.renderRaceTrack();
     this.renderScoreGrid();
-    document.getElementById('whose-turn').textContent = Game.state.players[Game.state.currentPlayer].name;
-    document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
+    this.updateSheetPlayer(Game.state.currentPlayer, `Round ${Game.state.round}`);
+  },
+
+  updateSheetPlayer(playerIdx, roundText) {
+    const player = Game.state.players[playerIdx];
+    document.getElementById('score-entry').style.setProperty('--sheet-player-color', player.color);
+    document.getElementById('whose-turn').textContent = player.name;
+    document.getElementById('turn-count').textContent = roundText;
+  },
+
+  openScoreSheet(playerIdx) {
+    this.updateSheetPlayer(playerIdx, this.editingCell ? `Editing R${this.editingCell.round}` : `Round ${Game.state.round}`);
+    document.getElementById('score-entry').classList.add('open');
+    document.getElementById('score-sheet-backdrop').classList.add('open');
+  },
+
+  closeScoreSheet() {
+    document.getElementById('score-entry').classList.remove('open');
+    document.getElementById('score-sheet-backdrop').classList.remove('open');
+    document.getElementById('keypad-extra').classList.remove('open');
   },
 
   renderRaceTrack() {
@@ -194,9 +212,9 @@ const UI = {
                 } else if (turn && turn.endBonus) {
                   return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
                 } else if (r === currentRound && isActive) {
-                  return `<td class="grid-score-cell current-turn">▸</td>`;
+                  return `<td class="grid-score-cell tappable current-turn" style="background:${p.color}20">▸</td>`;
                 } else {
-                  return `<td class="grid-score-cell empty">—</td>`;
+                  return `<td class="grid-score-cell empty"></td>`;
                 }
               }).join('')}
             </tr>`;
@@ -226,6 +244,10 @@ const UI = {
     // Wire up tappable score cells for inline editing
     grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
       cell.addEventListener('click', () => {
+        if (cell.classList.contains('current-turn')) {
+          this.openScoreSheet(Game.state.currentPlayer);
+          return;
+        }
         this.startCellEdit(parseInt(cell.dataset.pi), parseInt(cell.dataset.round));
       });
     });
@@ -242,6 +264,7 @@ const UI = {
 
     this.renderScoreGrid();   // highlight the cell
     this.updateEntryDisplay();
+    this.openScoreSheet(playerIdx);
   },
 
   cancelCellEdit() {
@@ -272,17 +295,15 @@ const UI = {
 
     const confirmBtn = document.getElementById('confirm-btn');
     const cancelEditBtn = document.getElementById('cancel-edit-inline');
-    const turnLabel = document.querySelector('.turn-label');
 
     if (this.editingCell) {
-      const p = Game.state.players[this.editingCell.playerIdx];
-      turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
+      this.updateSheetPlayer(this.editingCell.playerIdx, `Editing R${this.editingCell.round}`);
       confirmBtn.textContent = 'Save Edit';
       confirmBtn.disabled = false;
       cancelEditBtn.style.display = 'inline';
       document.querySelector('.score-entry').classList.add('edit-mode');
     } else {
-      turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
+      this.updateSheetPlayer(Game.state.currentPlayer, `Round ${Game.state.round}`);
       confirmBtn.textContent = 'Submit Turn';
       confirmBtn.disabled = !Game.canSubmit();
       cancelEditBtn.style.display = 'none';
@@ -413,30 +434,29 @@ const UI = {
       this.updateEntryDisplay();
     });
 
-    // Keypad modal
+    // More score input
     document.getElementById('keypad-btn').addEventListener('click', () => {
       document.getElementById('keypad-input').value = Game.entryScore || '';
-      document.getElementById('keypad-modal').classList.add('open');
+      document.getElementById('keypad-extra').classList.add('open');
       setTimeout(() => document.getElementById('keypad-input').focus(), 100);
-    });
-    document.getElementById('close-keypad').addEventListener('click', () => {
-      document.getElementById('keypad-modal').classList.remove('open');
     });
     document.getElementById('keypad-confirm').addEventListener('click', () => {
       const v = parseInt(document.getElementById('keypad-input').value) || 0;
       Game.setEntryScore(Math.max(0, v));
       this.updateEntryDisplay();
-      document.getElementById('keypad-modal').classList.remove('open');
+      document.getElementById('keypad-extra').classList.remove('open');
     });
 
     // Clear & submit
     document.getElementById('clear-btn').addEventListener('click', () => {
       Game.resetEntry();
       this.updateEntryDisplay();
+      this.closeScoreSheet();
     });
     document.getElementById('confirm-btn').addEventListener('click', () => {
       if (this.editingCell) {
         this.saveCellEdit();
+        this.closeScoreSheet();
       } else {
         const submittedScore = Game.entryScore;
         Game.submitTurn();
@@ -470,12 +490,18 @@ const UI = {
           }
         }
         this.updateEntryDisplay();
+        this.closeScoreSheet();
       }
     });
 
     // Cancel inline edit
     document.getElementById('cancel-edit-inline').addEventListener('click', () => {
       this.cancelCellEdit();
+      this.closeScoreSheet();
+    });
+
+    document.getElementById('score-sheet-backdrop').addEventListener('click', () => {
+      this.closeScoreSheet();
     });
 
     // End game

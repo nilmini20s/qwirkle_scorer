@@ -153,6 +153,15 @@
     opacity: 0.65;
     pointer-events: none;
   }
+
+  .num-btn {
+    background: var(--bg-card);
+    border-color: var(--border);
+  }
+
+  .lane-bar {
+    background-image: linear-gradient(to bottom, rgba(255,255,255,0.2) 0%, transparent 50%, rgba(0,0,0,0.15) 100%);
+  }
 }
 
 :root[data-theme="dark"] {
@@ -171,10 +180,19 @@
   color-scheme: dark;
 }
 
+:root[data-theme="dark"] .lane-bar {
+  background-image: linear-gradient(to bottom, rgba(255,255,255,0.2) 0%, transparent 50%, rgba(0,0,0,0.15) 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  .score-entry,
+  .score-sheet-backdrop {
+    transition: none;
   }
 }
 
@@ -401,8 +419,9 @@ input:focus-visible {
 /* ---- Race Track ---- */
 .race-track {
   padding: 10px 12px 6px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
   background: var(--bg-card);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
 }
 
 .track-header {
@@ -437,6 +456,7 @@ input:focus-visible {
 }
 
 .track-lane {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -467,6 +487,8 @@ input:focus-visible {
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  background-image: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.4) 0%, transparent 60%);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2), inset 0 -1px 2px rgba(0,0,0,0.15);
 }
 
 .lane-name {
@@ -479,17 +501,48 @@ input:focus-visible {
 
 .lane-bar-wrap {
   flex: 1;
-  height: 14px;
+  height: 18px;
   background: var(--bg-raised);
-  border-radius: 7px;
+  border-radius: 9px;
   overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .lane-bar {
-  height: 100%;
-  border-radius: 7px;
+  height: 18px;
+  border-radius: 9px;
+  background-image: linear-gradient(to bottom, rgba(255,255,255,0.3) 0%, transparent 50%, rgba(0,0,0,0.15) 100%);
   transition: width 0.3s ease;
   min-width: 4px;
+}
+
+.lane-bar.bar-flash {
+  animation: bar-flash 0.5s ease-out;
+}
+
+@keyframes bar-flash {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.5); }
+}
+
+.score-pop {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  pointer-events: none;
+  animation: score-pop 0.8s ease-out forwards;
+}
+
+@keyframes score-pop {
+  0% {
+    opacity: 0;
+  }
+  10%, 80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .lane-score {
@@ -576,6 +629,8 @@ input:focus-visible {
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  background-image: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.4) 0%, transparent 60%);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2), inset 0 -1px 2px rgba(0,0,0,0.15);
 }
 
 .grid-name {
@@ -590,6 +645,15 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 700;
+}
+
+.grid-total-cell.score-pulse {
+  animation: score-pulse 0.4s ease-out;
+}
+
+@keyframes score-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
 }
 
 .grid-average-cell {
@@ -643,6 +707,8 @@ input:focus-visible {
 .grid-score-cell.current-turn {
   color: var(--active-border);
   font-weight: 700;
+  cursor: pointer;
+  min-height: 48px;
 }
 
 .grid-q {
@@ -667,9 +733,41 @@ input:focus-visible {
 
 /* score entry panel */
 .score-entry {
+  --sheet-player-color: var(--active-border);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  width: 100%;
+  max-width: 540px;
+  margin: auto;
   background: var(--bg-card);
-  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.3s ease-out;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.score-entry.open {
+  transform: translateY(0);
+}
+
+.score-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease-out;
+}
+
+.score-sheet-backdrop.open {
+  opacity: 1;
+  visibility: visible;
 }
 
 .entry-header {
@@ -681,12 +779,21 @@ input:focus-visible {
 }
 
 .entry-header .turn-label {
-  font-size: 14px;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.entry-header .turn-label .whose {
-  color: var(--active-border);
+.sheet-player-name {
+  color: var(--sheet-player-color);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sheet-round {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-family: var(--font-mono);
 }
 
 .cancel-edit-inline {
@@ -734,7 +841,7 @@ input:focus-visible {
 .number-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 
@@ -743,13 +850,18 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 600;
   font-family: var(--font-mono);
-  background: var(--bg-raised);
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  min-height: 48px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  min-height: 54px;
 }
 
-.num-btn:active { background: var(--border); }
+.num-btn:active {
+  background: var(--border);
+  box-shadow: none;
+  transform: scale(0.97);
+}
 
 .num-btn.qwirkle-btn {
   background: var(--accent-soft);
@@ -768,7 +880,7 @@ input:focus-visible {
 
 .action-row {
   display: flex;
-  gap: 6px;
+  gap: 10px;
 }
 
 .action-row button {
@@ -788,6 +900,8 @@ input:focus-visible {
 .confirm-btn {
   background: var(--active-border);
   color: #fff;
+  flex: 1.4;
+  box-shadow: 0 2px 6px rgba(99,102,241,0.3);
 }
 
 .confirm-btn:disabled { opacity: 0.4; }
@@ -796,6 +910,36 @@ input:focus-visible {
   font-family: var(--font-body) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
+}
+
+.keypad-extra {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.keypad-extra.open {
+  display: flex;
+}
+
+.keypad-extra input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.keypad-extra button {
+  padding: 12px 16px;
+  background: var(--active-border);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--radius);
 }
 
 /* top bar */
@@ -1078,11 +1222,14 @@ input:focus-visible {
       <button id="new-game-btn" class="new-game-btn">New Game</button>
     </div>
   </div>
-  <div class="score-entry">
+  <div id="score-sheet-backdrop" class="score-sheet-backdrop"></div>
+  <div id="score-entry" class="score-entry">
     <div class="entry-header">
-      <span class="turn-label">Turn: <span id="whose-turn" class="whose"></span></span>
+      <div class="turn-label">
+        <span id="whose-turn" class="sheet-player-name"></span>
+        <span id="turn-count" class="sheet-round"></span>
+      </div>
       <button id="cancel-edit-inline" class="cancel-edit-inline" style="display:none">✕ Cancel</button>
-      <span id="turn-count" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)"></span>
     </div>
     <div class="entry-display">
       <span id="current-score" class="current-score">0</span>
@@ -1112,23 +1259,13 @@ input:focus-visible {
       <button class="num-btn" id="backspace-btn" style="font-size:20px">⌫</button>
       <button class="num-btn" data-val="0">0</button>
     </div>
+    <div id="keypad-extra" class="keypad-extra">
+      <input type="number" id="keypad-input" min="0" max="99" inputmode="numeric">
+      <button id="keypad-confirm">Set Score</button>
+    </div>
     <div class="action-row">
       <button class="clear-btn" id="clear-btn">Clear</button>
       <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ KEYPAD MODAL ============ -->
-<div id="keypad-modal" class="modal-overlay">
-  <div class="modal" style="max-height:auto;border-radius:16px 16px 0 0;">
-    <div class="modal-header">
-      <h2>Enter Score</h2>
-      <button id="close-keypad">Cancel</button>
-    </div>
-    <div style="padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;">
-      <input type="number" id="keypad-input" min="0" max="99" style="font-family:var(--font-mono);font-size:36px;font-weight:700;text-align:center;width:140px;padding:10px;border-radius:var(--radius);" inputmode="numeric">
-      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Set Score</button>
     </div>
   </div>
 </div>
@@ -1493,8 +1630,26 @@ const UI = {
   renderScoreboard() {
     this.renderRaceTrack();
     this.renderScoreGrid();
-    document.getElementById('whose-turn').textContent = Game.state.players[Game.state.currentPlayer].name;
-    document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
+    this.updateSheetPlayer(Game.state.currentPlayer, `Round ${Game.state.round}`);
+  },
+
+  updateSheetPlayer(playerIdx, roundText) {
+    const player = Game.state.players[playerIdx];
+    document.getElementById('score-entry').style.setProperty('--sheet-player-color', player.color);
+    document.getElementById('whose-turn').textContent = player.name;
+    document.getElementById('turn-count').textContent = roundText;
+  },
+
+  openScoreSheet(playerIdx) {
+    this.updateSheetPlayer(playerIdx, this.editingCell ? `Editing R${this.editingCell.round}` : `Round ${Game.state.round}`);
+    document.getElementById('score-entry').classList.add('open');
+    document.getElementById('score-sheet-backdrop').classList.add('open');
+  },
+
+  closeScoreSheet() {
+    document.getElementById('score-entry').classList.remove('open');
+    document.getElementById('score-sheet-backdrop').classList.remove('open');
+    document.getElementById('keypad-extra').classList.remove('open');
   },
 
   renderRaceTrack() {
@@ -1521,7 +1676,7 @@ const UI = {
             <span class="lane-name">${this.esc(p.name)}</span>
           </div>
           <div class="lane-bar-wrap">
-            <div class="lane-bar" style="width:${Math.min(pct, 100)}%;background:${p.color}"></div>
+            <div class="lane-bar" style="width:${Math.min(pct, 100)}%;background-color:${p.color}"></div>
           </div>
           <span class="lane-score">${p.score}</span>
         </div>`;
@@ -1580,9 +1735,9 @@ const UI = {
                 } else if (turn && turn.endBonus) {
                   return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
                 } else if (r === currentRound && isActive) {
-                  return `<td class="grid-score-cell current-turn">▸</td>`;
+                  return `<td class="grid-score-cell tappable current-turn" style="background:${p.color}20">▸</td>`;
                 } else {
-                  return `<td class="grid-score-cell empty">—</td>`;
+                  return `<td class="grid-score-cell empty"></td>`;
                 }
               }).join('')}
             </tr>`;
@@ -1612,6 +1767,10 @@ const UI = {
     // Wire up tappable score cells for inline editing
     grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
       cell.addEventListener('click', () => {
+        if (cell.classList.contains('current-turn')) {
+          this.openScoreSheet(Game.state.currentPlayer);
+          return;
+        }
         this.startCellEdit(parseInt(cell.dataset.pi), parseInt(cell.dataset.round));
       });
     });
@@ -1628,6 +1787,7 @@ const UI = {
 
     this.renderScoreGrid();   // highlight the cell
     this.updateEntryDisplay();
+    this.openScoreSheet(playerIdx);
   },
 
   cancelCellEdit() {
@@ -1658,17 +1818,15 @@ const UI = {
 
     const confirmBtn = document.getElementById('confirm-btn');
     const cancelEditBtn = document.getElementById('cancel-edit-inline');
-    const turnLabel = document.querySelector('.turn-label');
 
     if (this.editingCell) {
-      const p = Game.state.players[this.editingCell.playerIdx];
-      turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
+      this.updateSheetPlayer(this.editingCell.playerIdx, `Editing R${this.editingCell.round}`);
       confirmBtn.textContent = 'Save Edit';
       confirmBtn.disabled = false;
       cancelEditBtn.style.display = 'inline';
       document.querySelector('.score-entry').classList.add('edit-mode');
     } else {
-      turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
+      this.updateSheetPlayer(Game.state.currentPlayer, `Round ${Game.state.round}`);
       confirmBtn.textContent = 'Submit Turn';
       confirmBtn.disabled = !Game.canSubmit();
       cancelEditBtn.style.display = 'none';
@@ -1799,40 +1957,74 @@ const UI = {
       this.updateEntryDisplay();
     });
 
-    // Keypad modal
+    // More score input
     document.getElementById('keypad-btn').addEventListener('click', () => {
       document.getElementById('keypad-input').value = Game.entryScore || '';
-      document.getElementById('keypad-modal').classList.add('open');
+      document.getElementById('keypad-extra').classList.add('open');
       setTimeout(() => document.getElementById('keypad-input').focus(), 100);
-    });
-    document.getElementById('close-keypad').addEventListener('click', () => {
-      document.getElementById('keypad-modal').classList.remove('open');
     });
     document.getElementById('keypad-confirm').addEventListener('click', () => {
       const v = parseInt(document.getElementById('keypad-input').value) || 0;
       Game.setEntryScore(Math.max(0, v));
       this.updateEntryDisplay();
-      document.getElementById('keypad-modal').classList.remove('open');
+      document.getElementById('keypad-extra').classList.remove('open');
     });
 
     // Clear & submit
     document.getElementById('clear-btn').addEventListener('click', () => {
       Game.resetEntry();
       this.updateEntryDisplay();
+      this.closeScoreSheet();
     });
     document.getElementById('confirm-btn').addEventListener('click', () => {
       if (this.editingCell) {
         this.saveCellEdit();
+        this.closeScoreSheet();
       } else {
+        const submittedScore = Game.entryScore;
         Game.submitTurn();
         this.renderScoreboard();
+        const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
+        const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
+        if (totalCell) {
+          totalCell.classList.add('score-pulse');
+          totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
+        }
+        if (laneBar) {
+          laneBar.classList.add('bar-flash');
+          laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
+
+          const trackLane = laneBar.closest('.track-lane');
+          if (trackLane) {
+            const scorePop = document.createElement('span');
+            scorePop.className = 'score-pop';
+            scorePop.textContent = `+${submittedScore}`;
+            scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
+            trackLane.appendChild(scorePop);
+
+            const laneRect = trackLane.getBoundingClientRect();
+            const barRect = laneBar.getBoundingClientRect();
+            scorePop.style.left = `${barRect.right - laneRect.left}px`;
+            scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
+
+            const removePop = () => scorePop.remove();
+            scorePop.addEventListener('animationend', removePop, { once: true });
+            setTimeout(removePop, 800);
+          }
+        }
         this.updateEntryDisplay();
+        this.closeScoreSheet();
       }
     });
 
     // Cancel inline edit
     document.getElementById('cancel-edit-inline').addEventListener('click', () => {
       this.cancelCellEdit();
+      this.closeScoreSheet();
+    });
+
+    document.getElementById('score-sheet-backdrop').addEventListener('click', () => {
+      this.closeScoreSheet();
     });
 
     // End game
