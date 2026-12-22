@@ -196,7 +196,7 @@ const UI = {
           ${Game.state.players.map((p, pi) => {
             const isActive = pi === Game.state.currentPlayer;
             const avg = p.turns.length > 0 ? (p.score / p.turns.length).toFixed(1) : '—';
-            return `<tr class="${isActive ? 'active-row' : ''}">
+            return `<tr class="${isActive ? 'active-row' : ''}" ${isActive ? `style="--current-player-color:${p.color}"` : ''}>
               <td class="grid-player-cell">
                 <span class="grid-avatar" style="background:${p.color}">${this.esc(p.name.charAt(0).toUpperCase())}</span>
                 <span class="grid-name">${this.esc(p.name)}</span>
@@ -212,7 +212,7 @@ const UI = {
                 } else if (turn && turn.endBonus) {
                   return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
                 } else if (r === currentRound && isActive) {
-                  return `<td class="grid-score-cell tappable current-turn" style="background:${p.color}20">▸</td>`;
+                  return `<td class="grid-score-cell tappable current-turn ${this.gameEnded ? 'disabled' : ''}" style="background:${p.color}20">▸</td>`;
                 } else {
                   return `<td class="grid-score-cell empty"></td>`;
                 }
@@ -244,6 +244,7 @@ const UI = {
     // Wire up tappable score cells for inline editing
     grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
       cell.addEventListener('click', () => {
+        if (this.gameEnded && (cell.classList.contains('current-turn') || cell.classList.contains('empty'))) return;
         if (cell.classList.contains('current-turn')) {
           this.openScoreSheet(Game.state.currentPlayer);
           return;
@@ -486,7 +487,7 @@ const UI = {
 
             const removePop = () => scorePop.remove();
             scorePop.addEventListener('animationend', removePop, { once: true });
-            setTimeout(removePop, 800);
+            setTimeout(removePop, 2000);
           }
         }
         this.updateEntryDisplay();

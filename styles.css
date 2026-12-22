@@ -503,7 +503,7 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-weight: 700;
   pointer-events: none;
-  animation: score-pop 0.8s ease-out forwards;
+  animation: score-pop 2s ease-out forwards;
 }
 
 @keyframes score-pop {
@@ -538,10 +538,10 @@ input:focus-visible {
 }
 
 .grid-table th {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
   padding: 4px 6px 6px;
   text-align: center;
@@ -581,6 +581,7 @@ input:focus-visible {
 
 .grid-table tr.active-row {
   background: var(--active-player);
+  border-left: 3px solid var(--current-player-color);
 }
 
 .grid-player-cell {
@@ -609,9 +610,15 @@ input:focus-visible {
 .grid-name {
   font-weight: 600;
   font-size: 14px;
+  transition: font-size 0.2s ease;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.grid-table tr.active-row .grid-name {
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .grid-total-cell {
@@ -682,6 +689,16 @@ input:focus-visible {
   font-weight: 700;
   cursor: pointer;
   min-height: 48px;
+}
+
+.grid-score-cell.current-turn.disabled {
+  pointer-events: none;
+  opacity: 0.3;
+}
+
+.score-entry.finished.edit-mode {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .grid-q {
@@ -930,6 +947,7 @@ input:focus-visible {
   font-weight: 700;
   font-size: 28px;
   letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
 .topbar-btns {
