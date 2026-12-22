@@ -402,12 +402,6 @@ const UI = {
       });
     });
 
-    // Backspace
-    document.getElementById('backspace-btn').addEventListener('click', () => {
-      Game.backspaceEntry();
-      this.updateEntryDisplay();
-    });
-
     // Qwirkle toggle
     document.getElementById('qwirkle-toggle').addEventListener('click', () => {
       Game.toggleEntryQwirkle();

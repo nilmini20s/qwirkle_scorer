@@ -36,6 +36,7 @@ const Game = {
   roster: [],
   state: null,        // { players: [{name, score, qwirkles, turns, color}], currentPlayer, round }
   entryScore: 0,
+  entryScoreSelected: false,
   entryQwirkle: false,
   lastPlayerIdx: -1,
 
@@ -151,15 +152,13 @@ const Game = {
   // ---- Score entry ----
   resetEntry() {
     this.entryScore = 0;
+    this.entryScoreSelected = false;
     this.entryQwirkle = false;
   },
 
   setEntryScore(value) {
     this.entryScore = value;
-  },
-
-  backspaceEntry() {
-    this.entryScore = Math.floor(this.entryScore / 10);
+    this.entryScoreSelected = true;
   },
 
   toggleEntryQwirkle() {
@@ -167,7 +166,7 @@ const Game = {
   },
 
   canSubmit() {
-    return this.entryScore > 0 || this.entryQwirkle;
+    return this.entryScoreSelected || this.entryQwirkle;
   },
 
   submitTurn() {

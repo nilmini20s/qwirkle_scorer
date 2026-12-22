@@ -809,7 +809,7 @@ input:focus-visible {
 
 .number-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
   margin-bottom: 8px;
 }
@@ -1193,7 +1193,6 @@ input:focus-visible {
       <button class="num-btn" data-val="18">18</button>
       <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
       <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
-      <button class="num-btn" id="backspace-btn" style="font-size:20px">⌫</button>
       <button class="num-btn" data-val="0">0</button>
     </div>
     <div class="action-row">
@@ -1285,6 +1284,7 @@ const Game = {
   roster: [],
   state: null,        // { players: [{name, score, qwirkles, turns, color}], currentPlayer, round }
   entryScore: 0,
+  entryScoreSelected: false,
   entryQwirkle: false,
   lastPlayerIdx: -1,
 
@@ -1400,15 +1400,13 @@ const Game = {
   // ---- Score entry ----
   resetEntry() {
     this.entryScore = 0;
+    this.entryScoreSelected = false;
     this.entryQwirkle = false;
   },
 
   setEntryScore(value) {
     this.entryScore = value;
-  },
-
-  backspaceEntry() {
-    this.entryScore = Math.floor(this.entryScore / 10);
+    this.entryScoreSelected = true;
   },
 
   toggleEntryQwirkle() {
@@ -1416,7 +1414,7 @@ const Game = {
   },
 
   canSubmit() {
-    return this.entryScore > 0 || this.entryQwirkle;
+    return this.entryScoreSelected || this.entryQwirkle;
   },
 
   submitTurn() {
@@ -1870,12 +1868,6 @@ const UI = {
         Game.setEntryScore(parseInt(btn.dataset.val));
         this.updateEntryDisplay();
       });
-    });
-
-    // Backspace
-    document.getElementById('backspace-btn').addEventListener('click', () => {
-      Game.backspaceEntry();
-      this.updateEntryDisplay();
     });
 
     // Qwirkle toggle
