@@ -698,10 +698,10 @@ input:focus-visible {
 }
 
 .grid-q {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  vertical-align: super;
-  margin-left: 1px;
+  vertical-align: baseline;
+  margin-left: 2px;
 }
 
 .grid-toggle {

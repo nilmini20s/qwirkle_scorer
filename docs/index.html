@@ -725,10 +725,10 @@ input:focus-visible {
 }
 
 .grid-q {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  vertical-align: super;
-  margin-left: 1px;
+  vertical-align: baseline;
+  margin-left: 2px;
 }
 
 .grid-toggle {
@@ -1672,7 +1672,7 @@ const UI = {
                 const turn = Game.getPlayerRoundScore(pi, r);
                 const isEditing = this.editingCell && this.editingCell.playerIdx === pi && this.editingCell.round === r;
                 if (turn && !turn.endBonus) {
-                  return `<td class="grid-score-cell tappable ${turn.qwirkle ? 'qwirkle' : ''} ${isEditing ? 'editing' : ''}" data-pi="${pi}" data-round="${r}">${turn.score}${turn.qwirkle ? '<span class="grid-q">Q</span>' : ''}</td>`;
+                  return `<td class="grid-score-cell tappable ${turn.qwirkle ? 'qwirkle' : ''} ${isEditing ? 'editing' : ''}" data-pi="${pi}" data-round="${r}">${turn.score}${turn.qwirkle ? '<span class="grid-q">★</span>' : ''}</td>`;
                 } else if (turn && turn.endBonus) {
                   return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
                 } else if (r === currentRound && isActive) {
