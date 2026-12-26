@@ -347,7 +347,6 @@ const UI = {
   },
 
   updateEntryDisplay() {
-    document.getElementById('current-score').textContent = Game.entryScore;
     const badge = document.getElementById('qwirkle-badge');
     badge.classList.toggle('on', Game.entryQwirkle);
 

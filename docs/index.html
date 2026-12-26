@@ -792,14 +792,6 @@ input:focus-visible {
   margin-bottom: 10px;
 }
 
-.entry-display .current-score {
-  font-family: var(--font-mono);
-  font-size: 36px;
-  font-weight: 700;
-  min-width: 60px;
-  text-align: center;
-}
-
 .entry-display .qwirkle-badge {
   font-size: 11px;
   font-weight: 700;
@@ -1190,7 +1182,6 @@ input:focus-visible {
       <span id="turn-count" style="font-size:18px;color:var(--text-muted);font-family:var(--font-mono)"></span>
     </div>
     <div class="entry-display">
-      <span id="current-score" class="current-score">0</span>
       <span id="qwirkle-badge" class="qwirkle-badge">Q!</span>
     </div>
     <div class="number-grid">
@@ -1834,7 +1825,6 @@ const UI = {
   },
 
   updateEntryDisplay() {
-    document.getElementById('current-score').textContent = Game.entryScore;
     const badge = document.getElementById('qwirkle-badge');
     badge.classList.toggle('on', Game.entryQwirkle);
 
