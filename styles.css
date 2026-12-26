@@ -12,7 +12,7 @@
  *   - Screen layouts (setup, game, end-game)
  *   - Components (scoreboard, score entry keypad, modals, buttons)
  *
- * Fonts: DM Sans (body) and DM Mono (numbers/scores), loaded via
+ * Fonts: Nunito (body and numbers) and Luckiest Guy (display), loaded via
  * Google Fonts in index.html.
  */
 
@@ -30,9 +30,10 @@
   --active-border: #6366f1;
   --danger: #dc2626;
   --success: #16a34a;
-  --font-body: 'DM Sans', system-ui, sans-serif;
-  --font-mono: 'DM Mono', monospace;
-  --font-display: 'Luckiest Guy', 'DM Sans', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-mono: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Luckiest Guy', 'Nunito', system-ui, sans-serif;
+  --font-keyboard: 'Nunito', system-ui, sans-serif;
   --radius: 10px;
   --radius-sm: 6px;
   color-scheme: light;
@@ -461,7 +462,7 @@ input:focus-visible {
 }
 
 .lane-name {
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -516,7 +517,7 @@ input:focus-visible {
 
 .lane-score {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 700;
   min-width: 36px;
   text-align: right;
@@ -530,7 +531,7 @@ input:focus-visible {
 .grid-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .grid-table th {
@@ -605,7 +606,7 @@ input:focus-visible {
 
 .grid-name {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 18px;
   transition: font-size 0.2s ease;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -613,13 +614,13 @@ input:focus-visible {
 }
 
 .grid-table tr.active-row .grid-name {
-  font-size: 1.1rem;
+  font-size: 20px;
   font-weight: 700;
 }
 
 .grid-total-cell {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -634,21 +635,21 @@ input:focus-visible {
 
 .grid-average-cell {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .grid-qwirkles-cell {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--accent);
 }
 
 .grid-score-cell {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 500;
   position: relative;
 }
@@ -741,13 +742,15 @@ input:focus-visible {
 }
 
 .cancel-edit-inline {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--danger);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: var(--radius);
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  box-shadow: 0 2px 6px rgba(220,38,38,0.35);
 }
 
 .score-entry.edit-mode {
@@ -793,7 +796,7 @@ input:focus-visible {
   padding: 12px 0;
   font-size: 18px;
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-family: var(--font-keyboard);
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -808,7 +811,7 @@ input:focus-visible {
 }
 
 .num-btn.pass-turn-btn {
-  font-family: var(--font-body) !important;
+  font-family: var(--font-keyboard) !important;
   font-size: 18px !important;
   line-height: 1.1;
   background: var(--accent-soft);
@@ -864,7 +867,7 @@ input:focus-visible {
 }
 
 .keypad-btn {
-  font-family: var(--font-body) !important;
+  font-family: var(--font-keyboard) !important;
   font-size: 18px !important;
   font-weight: 600 !important;
   background: var(--active-border);
