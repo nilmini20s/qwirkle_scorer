@@ -75,7 +75,7 @@
     <div class="entry-header">
       <span class="turn-label">Turn: <span id="whose-turn" class="whose"></span></span>
       <button id="cancel-edit-inline" class="cancel-edit-inline" style="display:none">✕ Cancel</button>
-      <span id="turn-count" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+      <span id="turn-count" style="font-size:18px;color:var(--text-muted);font-family:var(--font-mono)"></span>
     </div>
     <div class="entry-display">
       <span id="current-score" class="current-score">0</span>
@@ -100,12 +100,8 @@
       <button class="num-btn" data-val="16">16</button>
       <button class="num-btn" data-val="17">17</button>
       <button class="num-btn" data-val="18">18</button>
-      <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
       <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
       <button class="num-btn pass-turn-btn" data-val="0">Pass Turn</button>
-    </div>
-    <div class="action-row">
-      <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
     </div>
   </div>
 </div>
@@ -126,7 +122,7 @@
     </div>
     <div style="padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;">
       <input type="number" id="keypad-input" min="0" max="99" style="font-family:var(--font-mono);font-size:36px;font-weight:700;text-align:center;width:140px;padding:10px;border-radius:var(--radius);" inputmode="numeric">
-      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Set Score</button>
+      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Submit Score</button>
     </div>
   </div>
 </div>

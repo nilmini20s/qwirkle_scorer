@@ -334,6 +334,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .roster-item .remove-btn {
@@ -731,7 +732,7 @@ input:focus-visible {
 }
 
 .entry-header .turn-label {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -806,68 +807,38 @@ input:focus-visible {
   transform: scale(0.97);
 }
 
-.num-btn.qwirkle-btn {
+.num-btn.pass-turn-btn {
+  font-family: var(--font-body) !important;
+  font-size: 18px !important;
+  line-height: 1.1;
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
 }
-
-.num-btn.qwirkle-btn.on {
-  background: var(--accent);
-  color: #fff;
-}
-
-.num-btn.pass-turn-btn {
-  font-family: var(--font-body) !important;
-  font-size: 11px !important;
-  line-height: 1.1;
-}
-
-.action-row {
-  display: flex;
-  gap: 10px;
-}
-
-.action-row button {
-  flex: 1;
-  padding: 12px;
-  border-radius: var(--radius);
-  font-size: 15px;
-  font-weight: 600;
-  min-height: 48px;
-}
-
-.confirm-btn {
-  background: var(--active-border);
-  color: #fff;
-  flex: 1.4;
-  box-shadow: 0 2px 6px rgba(99,102,241,0.3);
-}
-
-.confirm-btn:disabled { opacity: 0.4; }
 
 .qwirkle-prompt {
   position: fixed;
   left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  padding: 10px 12px;
+  justify-content: center;
+  gap: 12px;
+  width: min(92vw, 440px);
+  padding: 22px 18px;
   background: var(--bg-card);
-  border: 1px solid var(--accent);
-  border-radius: 14px;
-  box-shadow: 0 6px 24px rgba(0,0,0,0.22);
-  font-size: 14px;
+  border: 3px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  font-size: 20px;
   font-weight: 600;
+}
+
+.qwirkle-prompt #qwirkle-prompt-text {
+  flex-basis: 100%;
+  text-align: center;
 }
 
 .qwirkle-prompt[hidden] {
@@ -875,9 +846,10 @@ input:focus-visible {
 }
 
 .qwirkle-prompt button {
-  padding: 8px 13px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
+  min-width: 74px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -893,8 +865,11 @@ input:focus-visible {
 
 .keypad-btn {
   font-family: var(--font-body) !important;
-  font-size: 13px !important;
+  font-size: 18px !important;
   font-weight: 600 !important;
+  background: var(--active-border);
+  border-color: var(--active-border);
+  color: #fff;
 }
 
 /* top bar */

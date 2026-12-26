@@ -350,24 +350,17 @@ const UI = {
     document.getElementById('current-score').textContent = Game.entryScore;
     const badge = document.getElementById('qwirkle-badge');
     badge.classList.toggle('on', Game.entryQwirkle);
-    const toggle = document.getElementById('qwirkle-toggle');
-    toggle.classList.toggle('on', Game.entryQwirkle);
 
-    const confirmBtn = document.getElementById('confirm-btn');
     const cancelEditBtn = document.getElementById('cancel-edit-inline');
     const turnLabel = document.querySelector('.turn-label');
 
     if (this.editingCell) {
       const p = Game.state.players[this.editingCell.playerIdx];
       turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
-      confirmBtn.textContent = 'Save Edit';
-      confirmBtn.disabled = false;
       cancelEditBtn.style.display = 'inline';
       document.querySelector('.score-entry').classList.add('edit-mode');
     } else {
       turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
-      confirmBtn.textContent = 'Submit Turn';
-      confirmBtn.disabled = !Game.canSubmit();
       cancelEditBtn.style.display = 'none';
       document.querySelector('.score-entry').classList.remove('edit-mode');
     }
@@ -485,12 +478,6 @@ const UI = {
       });
     });
 
-    // Qwirkle toggle
-    document.getElementById('qwirkle-toggle').addEventListener('click', () => {
-      Game.toggleEntryQwirkle();
-      this.updateEntryDisplay();
-    });
-
     // Keypad modal
     document.getElementById('keypad-btn').addEventListener('click', () => {
       document.getElementById('keypad-input').value = Game.entryScore || '';
@@ -517,11 +504,6 @@ const UI = {
     });
     document.getElementById('qwirkle-no').addEventListener('click', () => {
       this.resolveQwirklePrompt(false);
-    });
-
-    // Submit
-    document.getElementById('confirm-btn').addEventListener('click', () => {
-      this.commitEntry();
     });
 
     // Cancel inline edit

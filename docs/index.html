@@ -361,6 +361,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .roster-item .remove-btn {
@@ -758,7 +759,7 @@ input:focus-visible {
 }
 
 .entry-header .turn-label {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -833,68 +834,38 @@ input:focus-visible {
   transform: scale(0.97);
 }
 
-.num-btn.qwirkle-btn {
+.num-btn.pass-turn-btn {
+  font-family: var(--font-body) !important;
+  font-size: 18px !important;
+  line-height: 1.1;
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
 }
-
-.num-btn.qwirkle-btn.on {
-  background: var(--accent);
-  color: #fff;
-}
-
-.num-btn.pass-turn-btn {
-  font-family: var(--font-body) !important;
-  font-size: 11px !important;
-  line-height: 1.1;
-}
-
-.action-row {
-  display: flex;
-  gap: 10px;
-}
-
-.action-row button {
-  flex: 1;
-  padding: 12px;
-  border-radius: var(--radius);
-  font-size: 15px;
-  font-weight: 600;
-  min-height: 48px;
-}
-
-.confirm-btn {
-  background: var(--active-border);
-  color: #fff;
-  flex: 1.4;
-  box-shadow: 0 2px 6px rgba(99,102,241,0.3);
-}
-
-.confirm-btn:disabled { opacity: 0.4; }
 
 .qwirkle-prompt {
   position: fixed;
   left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  padding: 10px 12px;
+  justify-content: center;
+  gap: 12px;
+  width: min(92vw, 440px);
+  padding: 22px 18px;
   background: var(--bg-card);
-  border: 1px solid var(--accent);
-  border-radius: 14px;
-  box-shadow: 0 6px 24px rgba(0,0,0,0.22);
-  font-size: 14px;
+  border: 3px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  font-size: 20px;
   font-weight: 600;
+}
+
+.qwirkle-prompt #qwirkle-prompt-text {
+  flex-basis: 100%;
+  text-align: center;
 }
 
 .qwirkle-prompt[hidden] {
@@ -902,9 +873,10 @@ input:focus-visible {
 }
 
 .qwirkle-prompt button {
-  padding: 8px 13px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
+  min-width: 74px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -920,8 +892,11 @@ input:focus-visible {
 
 .keypad-btn {
   font-family: var(--font-body) !important;
-  font-size: 13px !important;
+  font-size: 18px !important;
   font-weight: 600 !important;
+  background: var(--active-border);
+  border-color: var(--active-border);
+  color: #fff;
 }
 
 /* top bar */
@@ -1209,7 +1184,7 @@ input:focus-visible {
     <div class="entry-header">
       <span class="turn-label">Turn: <span id="whose-turn" class="whose"></span></span>
       <button id="cancel-edit-inline" class="cancel-edit-inline" style="display:none">✕ Cancel</button>
-      <span id="turn-count" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+      <span id="turn-count" style="font-size:18px;color:var(--text-muted);font-family:var(--font-mono)"></span>
     </div>
     <div class="entry-display">
       <span id="current-score" class="current-score">0</span>
@@ -1234,12 +1209,8 @@ input:focus-visible {
       <button class="num-btn" data-val="16">16</button>
       <button class="num-btn" data-val="17">17</button>
       <button class="num-btn" data-val="18">18</button>
-      <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
       <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
       <button class="num-btn pass-turn-btn" data-val="0">Pass Turn</button>
-    </div>
-    <div class="action-row">
-      <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
     </div>
   </div>
 </div>
@@ -1260,7 +1231,7 @@ input:focus-visible {
     </div>
     <div style="padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;">
       <input type="number" id="keypad-input" min="0" max="99" style="font-family:var(--font-mono);font-size:36px;font-weight:700;text-align:center;width:140px;padding:10px;border-radius:var(--radius);" inputmode="numeric">
-      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Set Score</button>
+      <button id="keypad-confirm" style="width:100%;padding:14px;background:var(--active-border);color:#fff;font-size:16px;font-weight:600;border-radius:var(--radius);">Submit Score</button>
     </div>
   </div>
 </div>
@@ -1456,10 +1427,6 @@ const Game = {
   setEntryScore(value) {
     this.entryScore = value;
     this.entryScoreSelected = true;
-  },
-
-  toggleEntryQwirkle() {
-    this.entryQwirkle = !this.entryQwirkle;
   },
 
   canSubmit() {
@@ -1867,24 +1834,17 @@ const UI = {
     document.getElementById('current-score').textContent = Game.entryScore;
     const badge = document.getElementById('qwirkle-badge');
     badge.classList.toggle('on', Game.entryQwirkle);
-    const toggle = document.getElementById('qwirkle-toggle');
-    toggle.classList.toggle('on', Game.entryQwirkle);
 
-    const confirmBtn = document.getElementById('confirm-btn');
     const cancelEditBtn = document.getElementById('cancel-edit-inline');
     const turnLabel = document.querySelector('.turn-label');
 
     if (this.editingCell) {
       const p = Game.state.players[this.editingCell.playerIdx];
       turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
-      confirmBtn.textContent = 'Save Edit';
-      confirmBtn.disabled = false;
       cancelEditBtn.style.display = 'inline';
       document.querySelector('.score-entry').classList.add('edit-mode');
     } else {
       turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
-      confirmBtn.textContent = 'Submit Turn';
-      confirmBtn.disabled = !Game.canSubmit();
       cancelEditBtn.style.display = 'none';
       document.querySelector('.score-entry').classList.remove('edit-mode');
     }
@@ -2002,12 +1962,6 @@ const UI = {
       });
     });
 
-    // Qwirkle toggle
-    document.getElementById('qwirkle-toggle').addEventListener('click', () => {
-      Game.toggleEntryQwirkle();
-      this.updateEntryDisplay();
-    });
-
     // Keypad modal
     document.getElementById('keypad-btn').addEventListener('click', () => {
       document.getElementById('keypad-input').value = Game.entryScore || '';
@@ -2034,11 +1988,6 @@ const UI = {
     });
     document.getElementById('qwirkle-no').addEventListener('click', () => {
       this.resolveQwirklePrompt(false);
-    });
-
-    // Submit
-    document.getElementById('confirm-btn').addEventListener('click', () => {
-      this.commitEntry();
     });
 
     // Cancel inline edit

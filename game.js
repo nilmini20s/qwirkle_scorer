@@ -161,10 +161,6 @@ const Game = {
     this.entryScoreSelected = true;
   },
 
-  toggleEntryQwirkle() {
-    this.entryQwirkle = !this.entryQwirkle;
-  },
-
   canSubmit() {
     return this.entryScoreSelected || this.entryQwirkle;
   },
