@@ -100,7 +100,7 @@ const UI = {
   },
 
   // ---- Game screen ----
-  gridExpanded: false,
+  gridRenderedRound: null,
   editingCell: null,  // { playerIdx, round } when inline-editing a score cell
   gameEnded: false,
   qwirklePromptTimer: null,
@@ -152,30 +152,21 @@ const UI = {
     const grid = document.getElementById('score-grid');
     const totalRounds = Game.getTotalRounds();
     const currentRound = Game.state.round;
+    const visibleRounds = [];
+    for (let r = 1; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
 
-    // Determine which rounds to show
-    let visibleRounds = [];
-    if (this.gridExpanded || totalRounds <= 3) {
-      // Show all rounds
-      for (let r = 1; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
-    } else {
-      // Show last 2 completed + current round
-      const startRound = Math.max(1, currentRound - 2);
-      for (let r = startRound; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
-    }
-
-    const showToggle = totalRounds > 3 && !this.gridExpanded;
-    const showCollapse = this.gridExpanded && totalRounds > 3;
+    const previousScrollLeft = grid.querySelector('.grid-round-scroll')?.scrollLeft || 0;
+    const shouldScrollToCurrent = this.gridRenderedRound !== currentRound;
 
     grid.innerHTML = `
-      <table class="grid-table">
+      <div class="grid-layout">
+      <table class="grid-table grid-fixed-table">
         <thead>
           <tr>
             <th class="grid-player-header">Player</th>
             <th class="grid-total-header">Total</th>
             <th class="grid-average-header">Avg</th>
             <th class="grid-qwirkles-header" title="Total Qwirkles">Q</th>
-            ${visibleRounds.map(r => `<th class="grid-round-header ${r === currentRound ? 'current' : ''}">R${r}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
@@ -190,6 +181,21 @@ const UI = {
               <td class="grid-total-cell">${p.score}</td>
               <td class="grid-average-cell">${avg}</td>
               <td class="grid-qwirkles-cell">${p.qwirkles}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      <div class="grid-round-scroll">
+      <table class="grid-table grid-round-table">
+        <thead>
+          <tr>
+            ${visibleRounds.map(r => `<th class="grid-round-header ${r === currentRound ? 'current' : ''}">R${r}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${Game.state.players.map((p, pi) => {
+            const isActive = pi === Game.state.currentPlayer;
+            return `<tr class="${isActive ? 'active-row' : ''}" ${isActive ? `style="--current-player-color:${p.color}"` : ''}>
               ${visibleRounds.map(r => {
                 const turn = Game.getPlayerRoundScore(pi, r);
                 const isEditing = this.editingCell && this.editingCell.playerIdx === pi && this.editingCell.round === r;
@@ -207,25 +213,17 @@ const UI = {
           }).join('')}
         </tbody>
       </table>
-      ${showToggle ? '<button class="grid-toggle" id="grid-show-all">Show all rounds ▾</button>' : ''}
-      ${showCollapse ? '<button class="grid-toggle" id="grid-collapse">Show recent ▴</button>' : ''}
+      </div>
+      </div>
     `;
 
-    // Wire up toggle
-    const showAllBtn = document.getElementById('grid-show-all');
-    if (showAllBtn) {
-      showAllBtn.addEventListener('click', () => {
-        this.gridExpanded = true;
-        this.renderScoreGrid();
-      });
-    }
-    const collapseBtn = document.getElementById('grid-collapse');
-    if (collapseBtn) {
-      collapseBtn.addEventListener('click', () => {
-        this.gridExpanded = false;
-        this.renderScoreGrid();
-      });
-    }
+    const scrollContainer = grid.querySelector('.grid-round-scroll');
+    requestAnimationFrame(() => {
+      scrollContainer.scrollLeft = shouldScrollToCurrent
+        ? scrollContainer.scrollWidth
+        : previousScrollLeft;
+    });
+    this.gridRenderedRound = currentRound;
 
     // Wire up tappable score cells for inline editing
     grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
@@ -460,7 +458,7 @@ const UI = {
     // Start game
     document.getElementById('start-btn').addEventListener('click', () => {
       Game.startGame();
-      this.gridExpanded = false;
+      this.gridRenderedRound = null;
       this.editingCell = null;
       this.resetWinnerBanner();
       this.hideQwirklePrompt();

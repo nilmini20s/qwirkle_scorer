@@ -529,10 +529,33 @@ input:focus-visible {
   padding: 8px 0 4px;
 }
 
-.grid-table {
+.grid-layout {
+  display: flex;
   width: 100%;
+}
+
+.grid-round-scroll {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.grid-table {
+  width: max-content;
   border-collapse: collapse;
   font-size: 18px;
+}
+
+.grid-fixed-table {
+  flex: 0 0 auto;
+  table-layout: auto;
+}
+
+.grid-round-table {
+  table-layout: fixed;
 }
 
 .grid-table th {
@@ -547,24 +570,36 @@ input:focus-visible {
 }
 
 .grid-player-header {
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
   text-align: left !important;
   padding-left: 12px !important;
 }
 
 .grid-total-header {
-  min-width: 44px;
+  white-space: nowrap;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-average-header {
-  min-width: 44px;
+  white-space: nowrap;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-qwirkles-header {
-  min-width: 36px;
+  white-space: nowrap;
+  color: var(--accent) !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-round-header {
-  min-width: 36px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 
 .grid-round-header.current {
@@ -577,6 +612,10 @@ input:focus-visible {
   border-top: 1px solid var(--border);
 }
 
+.grid-table tr {
+  height: 44px;
+}
+
 .grid-table tr.active-row {
   background: var(--active-player);
   border-left: 3px solid var(--current-player-color);
@@ -586,6 +625,9 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
   padding-left: 12px !important;
   text-align: left !important;
 }
@@ -606,6 +648,7 @@ input:focus-visible {
 }
 
 .grid-name {
+  flex: 1;
   font-weight: 600;
   font-size: 18px;
   transition: font-size 0.2s ease;
@@ -623,6 +666,10 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-size: 20px;
   font-weight: 700;
+  width: max-content;
+  white-space: nowrap;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-total-cell.score-pulse {
@@ -639,6 +686,10 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 500;
   color: var(--text-muted);
+  width: max-content;
+  white-space: nowrap;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-qwirkles-cell {
@@ -646,6 +697,10 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 700;
   color: var(--accent);
+  width: max-content;
+  white-space: nowrap;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 .grid-score-cell {
@@ -653,6 +708,9 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 500;
   position: relative;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 
 .grid-score-cell.qwirkle {
@@ -703,19 +761,6 @@ input:focus-visible {
   font-weight: 700;
   vertical-align: baseline;
   margin-left: 2px;
-}
-
-.grid-toggle {
-  display: block;
-  width: 100%;
-  padding: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--active-border);
-  text-align: center;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 /* score entry panel */
