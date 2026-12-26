@@ -102,13 +102,19 @@
       <button class="num-btn" data-val="18">18</button>
       <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
       <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
-      <button class="num-btn" data-val="0">0</button>
+      <button class="num-btn pass-turn-btn" data-val="0">Pass Turn</button>
     </div>
     <div class="action-row">
-      <button class="clear-btn" id="clear-btn">Clear</button>
       <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
     </div>
   </div>
+</div>
+
+<!-- ============ QWIRKLE PROMPT ============ -->
+<div id="qwirkle-prompt" class="qwirkle-prompt" role="status" aria-live="polite" hidden>
+  <span id="qwirkle-prompt-text">Qwirkle?</span>
+  <button id="qwirkle-yes">Yes</button>
+  <button id="qwirkle-no">No</button>
 </div>
 
 <!-- ============ KEYPAD MODAL ============ -->

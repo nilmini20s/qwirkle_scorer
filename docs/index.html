@@ -699,7 +699,8 @@ input:focus-visible {
   background: var(--bg-raised);
 }
 
-.grid-score-cell.editing {
+.grid-score-cell.editing,
+.grid-score-cell.current-turn {
   background: var(--active-player);
   outline: 2px solid var(--active-border);
   outline-offset: -2px;
@@ -847,6 +848,12 @@ input:focus-visible {
   color: #fff;
 }
 
+.num-btn.pass-turn-btn {
+  font-family: var(--font-body) !important;
+  font-size: 11px !important;
+  line-height: 1.1;
+}
+
 .action-row {
   display: flex;
   gap: 10px;
@@ -861,11 +868,6 @@ input:focus-visible {
   min-height: 48px;
 }
 
-.clear-btn {
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-}
-
 .confirm-btn {
   background: var(--active-border);
   color: #fff;
@@ -874,6 +876,47 @@ input:focus-visible {
 }
 
 .confirm-btn:disabled { opacity: 0.4; }
+
+.qwirkle-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qwirkle-prompt[hidden] {
+  display: none;
+}
+
+.qwirkle-prompt button {
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.qwirkle-prompt #qwirkle-yes {
+  background: var(--accent);
+  color: #fff;
+}
+
+.qwirkle-prompt #qwirkle-no {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+}
 
 .keypad-btn {
   font-family: var(--font-body) !important;
@@ -1193,13 +1236,19 @@ input:focus-visible {
       <button class="num-btn" data-val="18">18</button>
       <button class="num-btn qwirkle-btn" id="qwirkle-toggle">QWIRKLE</button>
       <button class="num-btn keypad-btn" id="keypad-btn">More ▸</button>
-      <button class="num-btn" data-val="0">0</button>
+      <button class="num-btn pass-turn-btn" data-val="0">Pass Turn</button>
     </div>
     <div class="action-row">
-      <button class="clear-btn" id="clear-btn">Clear</button>
       <button class="confirm-btn" id="confirm-btn" disabled>Submit Turn</button>
     </div>
   </div>
+</div>
+
+<!-- ============ QWIRKLE PROMPT ============ -->
+<div id="qwirkle-prompt" class="qwirkle-prompt" role="status" aria-live="polite" hidden>
+  <span id="qwirkle-prompt-text">Qwirkle?</span>
+  <button id="qwirkle-yes">Yes</button>
+  <button id="qwirkle-no">No</button>
 </div>
 
 <!-- ============ KEYPAD MODAL ============ -->
@@ -1571,11 +1620,15 @@ const UI = {
   gridExpanded: false,
   editingCell: null,  // { playerIdx, round } when inline-editing a score cell
   gameEnded: false,
+  qwirklePromptTimer: null,
 
   renderScoreboard() {
     this.renderRaceTrack();
     this.renderScoreGrid();
-    document.getElementById('whose-turn').textContent = Game.state.players[Game.state.currentPlayer].name;
+    const whoseTurn = document.getElementById('whose-turn');
+    if (whoseTurn) {
+      whoseTurn.textContent = Game.state.players[Game.state.currentPlayer].name;
+    }
     document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
   },
 
@@ -1714,6 +1767,7 @@ const UI = {
   },
 
   cancelCellEdit() {
+    this.hideQwirklePrompt();
     this.editingCell = null;
     Game.resetEntry();
     this.renderScoreGrid();
@@ -1730,6 +1784,83 @@ const UI = {
     Game.resetEntry();
     this.renderScoreboard();
     this.updateEntryDisplay();
+  },
+
+  commitEntry() {
+    if (this.editingCell) {
+      this.saveCellEdit();
+      return;
+    }
+
+    const submittedScore = Game.entryScore;
+    Game.submitTurn();
+    this.renderScoreboard();
+    const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
+    const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
+    if (totalCell) {
+      totalCell.classList.add('score-pulse');
+      totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
+    }
+    if (laneBar) {
+      laneBar.classList.add('bar-flash');
+      laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
+
+      const trackLane = laneBar.closest('.track-lane');
+      if (trackLane) {
+        const scorePop = document.createElement('span');
+        scorePop.className = 'score-pop';
+        scorePop.textContent = `+${submittedScore}`;
+        scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
+        trackLane.appendChild(scorePop);
+
+        const laneRect = trackLane.getBoundingClientRect();
+        const barRect = laneBar.getBoundingClientRect();
+        scorePop.style.left = `${barRect.right - laneRect.left}px`;
+        scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
+
+        const removePop = () => scorePop.remove();
+        scorePop.addEventListener('animationend', removePop, { once: true });
+        setTimeout(removePop, 2000);
+      }
+    }
+    this.updateEntryDisplay();
+  },
+
+  hideQwirklePrompt() {
+    clearTimeout(this.qwirklePromptTimer);
+    this.qwirklePromptTimer = null;
+    document.getElementById('qwirkle-prompt').hidden = true;
+  },
+
+  resolveQwirklePrompt(isQwirkle) {
+    const prompt = document.getElementById('qwirkle-prompt');
+    if (prompt.hidden) return;
+    this.hideQwirklePrompt();
+    Game.entryQwirkle = isQwirkle;
+    this.commitEntry();
+  },
+
+  askQwirkle(score) {
+    Game.setEntryScore(score);
+    Game.entryQwirkle = false;
+    this.updateEntryDisplay();
+
+    const prompt = document.getElementById('qwirkle-prompt');
+    document.getElementById('qwirkle-prompt-text').textContent = `Qwirkle for ${score}?`;
+    prompt.hidden = false;
+    clearTimeout(this.qwirklePromptTimer);
+    this.qwirklePromptTimer = setTimeout(() => this.resolveQwirklePrompt(false), 7000);
+  },
+
+  enterScore(score) {
+    this.hideQwirklePrompt();
+    if (score >= 12) {
+      this.askQwirkle(score);
+    } else {
+      Game.setEntryScore(score);
+      Game.entryQwirkle = false;
+      this.commitEntry();
+    }
   },
 
   updateEntryDisplay() {
@@ -1857,6 +1988,7 @@ const UI = {
       this.gridExpanded = false;
       this.editingCell = null;
       this.resetWinnerBanner();
+      this.hideQwirklePrompt();
       this.showScreen('game-screen');
       this.renderScoreboard();
       this.updateEntryDisplay();
@@ -1865,8 +1997,8 @@ const UI = {
     // Number buttons
     document.querySelectorAll('.num-btn[data-val]').forEach(btn => {
       btn.addEventListener('click', () => {
-        Game.setEntryScore(parseInt(btn.dataset.val));
-        this.updateEntryDisplay();
+        const score = parseInt(btn.dataset.val);
+        this.enterScore(score);
       });
     });
 
@@ -1887,53 +2019,26 @@ const UI = {
     });
     document.getElementById('keypad-confirm').addEventListener('click', () => {
       const v = parseInt(document.getElementById('keypad-input').value) || 0;
-      Game.setEntryScore(Math.max(0, v));
-      this.updateEntryDisplay();
       document.getElementById('keypad-modal').classList.remove('open');
+      this.enterScore(Math.max(0, v));
     });
-
-    // Clear & submit
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      Game.resetEntry();
-      this.updateEntryDisplay();
-    });
-    document.getElementById('confirm-btn').addEventListener('click', () => {
-      if (this.editingCell) {
-        this.saveCellEdit();
-      } else {
-        const submittedScore = Game.entryScore;
-        Game.submitTurn();
-        this.renderScoreboard();
-        const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
-        const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
-        if (totalCell) {
-          totalCell.classList.add('score-pulse');
-          totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
-        }
-        if (laneBar) {
-          laneBar.classList.add('bar-flash');
-          laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
-
-          const trackLane = laneBar.closest('.track-lane');
-          if (trackLane) {
-            const scorePop = document.createElement('span');
-            scorePop.className = 'score-pop';
-            scorePop.textContent = `+${submittedScore}`;
-            scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
-            trackLane.appendChild(scorePop);
-
-            const laneRect = trackLane.getBoundingClientRect();
-            const barRect = laneBar.getBoundingClientRect();
-            scorePop.style.left = `${barRect.right - laneRect.left}px`;
-            scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
-
-            const removePop = () => scorePop.remove();
-            scorePop.addEventListener('animationend', removePop, { once: true });
-            setTimeout(removePop, 2000);
-          }
-        }
-        this.updateEntryDisplay();
+    document.getElementById('keypad-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('keypad-confirm').click();
       }
+    });
+
+    document.getElementById('qwirkle-yes').addEventListener('click', () => {
+      this.resolveQwirklePrompt(true);
+    });
+    document.getElementById('qwirkle-no').addEventListener('click', () => {
+      this.resolveQwirklePrompt(false);
+    });
+
+    // Submit
+    document.getElementById('confirm-btn').addEventListener('click', () => {
+      this.commitEntry();
     });
 
     // Cancel inline edit

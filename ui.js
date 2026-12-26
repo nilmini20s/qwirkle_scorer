@@ -103,11 +103,15 @@ const UI = {
   gridExpanded: false,
   editingCell: null,  // { playerIdx, round } when inline-editing a score cell
   gameEnded: false,
+  qwirklePromptTimer: null,
 
   renderScoreboard() {
     this.renderRaceTrack();
     this.renderScoreGrid();
-    document.getElementById('whose-turn').textContent = Game.state.players[Game.state.currentPlayer].name;
+    const whoseTurn = document.getElementById('whose-turn');
+    if (whoseTurn) {
+      whoseTurn.textContent = Game.state.players[Game.state.currentPlayer].name;
+    }
     document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
   },
 
@@ -246,6 +250,7 @@ const UI = {
   },
 
   cancelCellEdit() {
+    this.hideQwirklePrompt();
     this.editingCell = null;
     Game.resetEntry();
     this.renderScoreGrid();
@@ -262,6 +267,83 @@ const UI = {
     Game.resetEntry();
     this.renderScoreboard();
     this.updateEntryDisplay();
+  },
+
+  commitEntry() {
+    if (this.editingCell) {
+      this.saveCellEdit();
+      return;
+    }
+
+    const submittedScore = Game.entryScore;
+    Game.submitTurn();
+    this.renderScoreboard();
+    const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
+    const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
+    if (totalCell) {
+      totalCell.classList.add('score-pulse');
+      totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
+    }
+    if (laneBar) {
+      laneBar.classList.add('bar-flash');
+      laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
+
+      const trackLane = laneBar.closest('.track-lane');
+      if (trackLane) {
+        const scorePop = document.createElement('span');
+        scorePop.className = 'score-pop';
+        scorePop.textContent = `+${submittedScore}`;
+        scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
+        trackLane.appendChild(scorePop);
+
+        const laneRect = trackLane.getBoundingClientRect();
+        const barRect = laneBar.getBoundingClientRect();
+        scorePop.style.left = `${barRect.right - laneRect.left}px`;
+        scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
+
+        const removePop = () => scorePop.remove();
+        scorePop.addEventListener('animationend', removePop, { once: true });
+        setTimeout(removePop, 2000);
+      }
+    }
+    this.updateEntryDisplay();
+  },
+
+  hideQwirklePrompt() {
+    clearTimeout(this.qwirklePromptTimer);
+    this.qwirklePromptTimer = null;
+    document.getElementById('qwirkle-prompt').hidden = true;
+  },
+
+  resolveQwirklePrompt(isQwirkle) {
+    const prompt = document.getElementById('qwirkle-prompt');
+    if (prompt.hidden) return;
+    this.hideQwirklePrompt();
+    Game.entryQwirkle = isQwirkle;
+    this.commitEntry();
+  },
+
+  askQwirkle(score) {
+    Game.setEntryScore(score);
+    Game.entryQwirkle = false;
+    this.updateEntryDisplay();
+
+    const prompt = document.getElementById('qwirkle-prompt');
+    document.getElementById('qwirkle-prompt-text').textContent = `Qwirkle for ${score}?`;
+    prompt.hidden = false;
+    clearTimeout(this.qwirklePromptTimer);
+    this.qwirklePromptTimer = setTimeout(() => this.resolveQwirklePrompt(false), 7000);
+  },
+
+  enterScore(score) {
+    this.hideQwirklePrompt();
+    if (score >= 12) {
+      this.askQwirkle(score);
+    } else {
+      Game.setEntryScore(score);
+      Game.entryQwirkle = false;
+      this.commitEntry();
+    }
   },
 
   updateEntryDisplay() {
@@ -389,6 +471,7 @@ const UI = {
       this.gridExpanded = false;
       this.editingCell = null;
       this.resetWinnerBanner();
+      this.hideQwirklePrompt();
       this.showScreen('game-screen');
       this.renderScoreboard();
       this.updateEntryDisplay();
@@ -397,8 +480,8 @@ const UI = {
     // Number buttons
     document.querySelectorAll('.num-btn[data-val]').forEach(btn => {
       btn.addEventListener('click', () => {
-        Game.setEntryScore(parseInt(btn.dataset.val));
-        this.updateEntryDisplay();
+        const score = parseInt(btn.dataset.val);
+        this.enterScore(score);
       });
     });
 
@@ -419,53 +502,26 @@ const UI = {
     });
     document.getElementById('keypad-confirm').addEventListener('click', () => {
       const v = parseInt(document.getElementById('keypad-input').value) || 0;
-      Game.setEntryScore(Math.max(0, v));
-      this.updateEntryDisplay();
       document.getElementById('keypad-modal').classList.remove('open');
+      this.enterScore(Math.max(0, v));
     });
-
-    // Clear & submit
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      Game.resetEntry();
-      this.updateEntryDisplay();
-    });
-    document.getElementById('confirm-btn').addEventListener('click', () => {
-      if (this.editingCell) {
-        this.saveCellEdit();
-      } else {
-        const submittedScore = Game.entryScore;
-        Game.submitTurn();
-        this.renderScoreboard();
-        const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
-        const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
-        if (totalCell) {
-          totalCell.classList.add('score-pulse');
-          totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
-        }
-        if (laneBar) {
-          laneBar.classList.add('bar-flash');
-          laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
-
-          const trackLane = laneBar.closest('.track-lane');
-          if (trackLane) {
-            const scorePop = document.createElement('span');
-            scorePop.className = 'score-pop';
-            scorePop.textContent = `+${submittedScore}`;
-            scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
-            trackLane.appendChild(scorePop);
-
-            const laneRect = trackLane.getBoundingClientRect();
-            const barRect = laneBar.getBoundingClientRect();
-            scorePop.style.left = `${barRect.right - laneRect.left}px`;
-            scorePop.style.top = `${barRect.top - laneRect.top + barRect.height / 2}px`;
-
-            const removePop = () => scorePop.remove();
-            scorePop.addEventListener('animationend', removePop, { once: true });
-            setTimeout(removePop, 2000);
-          }
-        }
-        this.updateEntryDisplay();
+    document.getElementById('keypad-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('keypad-confirm').click();
       }
+    });
+
+    document.getElementById('qwirkle-yes').addEventListener('click', () => {
+      this.resolveQwirklePrompt(true);
+    });
+    document.getElementById('qwirkle-no').addEventListener('click', () => {
+      this.resolveQwirklePrompt(false);
+    });
+
+    // Submit
+    document.getElementById('confirm-btn').addEventListener('click', () => {
+      this.commitEntry();
     });
 
     // Cancel inline edit

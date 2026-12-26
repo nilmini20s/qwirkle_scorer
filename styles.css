@@ -672,7 +672,8 @@ input:focus-visible {
   background: var(--bg-raised);
 }
 
-.grid-score-cell.editing {
+.grid-score-cell.editing,
+.grid-score-cell.current-turn {
   background: var(--active-player);
   outline: 2px solid var(--active-border);
   outline-offset: -2px;
@@ -820,6 +821,12 @@ input:focus-visible {
   color: #fff;
 }
 
+.num-btn.pass-turn-btn {
+  font-family: var(--font-body) !important;
+  font-size: 11px !important;
+  line-height: 1.1;
+}
+
 .action-row {
   display: flex;
   gap: 10px;
@@ -834,11 +841,6 @@ input:focus-visible {
   min-height: 48px;
 }
 
-.clear-btn {
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-}
-
 .confirm-btn {
   background: var(--active-border);
   color: #fff;
@@ -847,6 +849,47 @@ input:focus-visible {
 }
 
 .confirm-btn:disabled { opacity: 0.4; }
+
+.qwirkle-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qwirkle-prompt[hidden] {
+  display: none;
+}
+
+.qwirkle-prompt button {
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.qwirkle-prompt #qwirkle-yes {
+  background: var(--accent);
+  color: #fff;
+}
+
+.qwirkle-prompt #qwirkle-no {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+}
 
 .keypad-btn {
   font-family: var(--font-body) !important;
