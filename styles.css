@@ -412,7 +412,7 @@ input:focus-visible {
 .track-scale {
   position: relative;
   height: 16px;
-  margin-left: 90px;  /* align with lane-bar-wrap */
+  margin-left: 118px; /* align with lane-bar-wrap */
   margin-right: 44px; /* align with lane-score */
   margin-top: 2px;
 }
@@ -442,7 +442,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 80px;
+  width: 110px;
   flex-shrink: 0;
 }
 
@@ -462,6 +462,7 @@ input:focus-visible {
 }
 
 .lane-name {
+  width: 82px;
   font-size: 18px;
   font-weight: 500;
   overflow: hidden;
