@@ -200,7 +200,7 @@ const UI = {
                 } else if (r === currentRound && isActive) {
                   return `<td class="grid-score-cell tappable current-turn ${this.gameEnded ? 'disabled' : ''}" style="background:${p.color}20">▸</td>`;
                 } else {
-                  return `<td class="grid-score-cell empty">—</td>`;
+                  return `<td class="grid-score-cell empty">&nbsp;</td>`;
                 }
               }).join('')}
             </tr>`;
