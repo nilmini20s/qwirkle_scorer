@@ -12,15 +12,30 @@
  *   - End-of-game results screen
  *   - Managing saved players (delete from storage)
  *   - All event listeners (buttons, inputs, modals, drag-reorder)
+ *   - Animations (subscribed via Events, decoupled from game logic)
  *
  * Everything is exposed through a single global `UI` object.
  * On page load, Game.loadSaved() runs first, then UI.init() wires
- * up all the event listeners.
+ * up all the event listeners and subscribes to Game events.
  *
  * Requires: game.js must be loaded before this file.
  */
 
 const UI = {
+
+  // ---- Color palette for player avatars ----
+  PLAYER_COLORS: [
+    '#6366f1', // indigo
+    '#ec4899', // pink
+    '#14b8a6', // teal
+    '#f59e0b', // amber
+    '#8b5cf6', // violet
+    '#ef4444', // red
+    '#06b6d4', // cyan
+    '#84cc16', // lime
+    '#f97316', // orange
+    '#a855f7', // purple
+  ],
 
   // ---- Helpers ----
   esc(s) {
@@ -34,15 +49,20 @@ const UI = {
     document.getElementById(id).classList.add('active');
   },
 
+  shuffleColors() {
+    const shuffled = [...this.PLAYER_COLORS].sort(() => Math.random() - 0.5);
+    return Game.roster.map((_, i) => shuffled[i % shuffled.length]);
+  },
+
   // ---- Setup screen ----
   renderSavedPlayers() {
     const c = document.getElementById('saved-players');
     if (Game.savedPlayers.length === 0) {
-      c.innerHTML = '<span style="font-size:14px;color:var(--text-muted)">No saved players yet</span>';
-      document.getElementById('manage-saved-btn').style.display = 'none';
+      c.innerHTML = '<span class="empty-hint">No saved players yet</span>';
+      document.getElementById('manage-saved-btn').classList.add('hidden');
       return;
     }
-    document.getElementById('manage-saved-btn').style.display = 'inline';
+    document.getElementById('manage-saved-btn').classList.remove('hidden');
     c.innerHTML = Game.savedPlayers.map(name => {
       const inRoster = Game.roster.includes(name);
       return `<button class="saved-player-chip ${inRoster ? 'selected' : ''}" data-name="${this.esc(name)}">${this.esc(name)}</button>`;
@@ -61,7 +81,7 @@ const UI = {
   renderRoster() {
     const c = document.getElementById('roster');
     if (Game.roster.length === 0) {
-      c.innerHTML = '<span style="font-size:14px;color:var(--text-muted);padding:8px 0">Add players above</span>';
+      c.innerHTML = '<span class="empty-hint roster-hint">Add players above</span>';
       return;
     }
     c.innerHTML = Game.roster.map((name, i) => `
@@ -69,8 +89,8 @@ const UI = {
         <span class="num">${i + 1}</span>
         <span class="name">${this.esc(name)}</span>
         <div class="move-btns">
-          <button data-dir="up" ${i === 0 ? 'disabled style="opacity:0.3"' : ''}>▲</button>
-          <button data-dir="down" ${i === Game.roster.length - 1 ? 'disabled style="opacity:0.3"' : ''}>▼</button>
+          <button data-dir="up" ${i === 0 ? 'disabled class="move-disabled"' : ''}>▲</button>
+          <button data-dir="down" ${i === Game.roster.length - 1 ? 'disabled class="move-disabled"' : ''}>▼</button>
         </div>
         <button class="remove-btn" data-remove="${i}">×</button>
       </div>
@@ -273,15 +293,22 @@ const UI = {
       return;
     }
 
-    const submittedScore = Game.entryScore;
     Game.submitTurn();
+    // Animations are handled by the turnSubmitted event listener
     this.renderScoreboard();
-    const totalCell = document.querySelectorAll('.grid-total-cell')[Game.lastPlayerIdx];
-    const laneBar = document.querySelectorAll('.lane-bar')[Game.lastPlayerIdx];
+    this.updateEntryDisplay();
+  },
+
+  // ---- Animations (subscribed to Events) ----
+  animateTurnSubmitted({ playerIdx, score }) {
+    const totalCell = document.querySelectorAll('.grid-total-cell')[playerIdx];
+    const laneBar = document.querySelectorAll('.lane-bar')[playerIdx];
+
     if (totalCell) {
       totalCell.classList.add('score-pulse');
       totalCell.addEventListener('animationend', () => totalCell.classList.remove('score-pulse'), { once: true });
     }
+
     if (laneBar) {
       laneBar.classList.add('bar-flash');
       laneBar.addEventListener('animationend', () => laneBar.classList.remove('bar-flash'), { once: true });
@@ -290,8 +317,8 @@ const UI = {
       if (trackLane) {
         const scorePop = document.createElement('span');
         scorePop.className = 'score-pop';
-        scorePop.textContent = `+${submittedScore}`;
-        scorePop.style.color = Game.state.players[Game.lastPlayerIdx].color;
+        scorePop.textContent = `+${score}`;
+        scorePop.style.color = Game.state.players[playerIdx].color;
         trackLane.appendChild(scorePop);
 
         const laneRect = trackLane.getBoundingClientRect();
@@ -304,7 +331,6 @@ const UI = {
         setTimeout(removePop, 2000);
       }
     }
-    this.updateEntryDisplay();
   },
 
   hideQwirklePrompt() {
@@ -354,11 +380,11 @@ const UI = {
     if (this.editingCell) {
       const p = Game.state.players[this.editingCell.playerIdx];
       turnLabel.innerHTML = `Editing R${this.editingCell.round} for <span class="whose">${this.esc(p.name)}</span>`;
-      cancelEditBtn.style.display = 'inline';
+      cancelEditBtn.classList.remove('hidden');
       document.querySelector('.score-entry').classList.add('edit-mode');
     } else {
       turnLabel.innerHTML = `Turn: <span id="whose-turn" class="whose">${this.esc(Game.state.players[Game.state.currentPlayer].name)}</span>`;
-      cancelEditBtn.style.display = 'none';
+      cancelEditBtn.classList.add('hidden');
       document.querySelector('.score-entry').classList.remove('edit-mode');
     }
   },
@@ -429,9 +455,19 @@ const UI = {
     });
   },
 
-  // ---- Wire up all event listeners ----
-  init() {
-    // Add player
+  // ---- Event subscriptions ----
+  initEventSubscriptions() {
+    Events.on('turnSubmitted', (data) => this.animateTurnSubmitted(data));
+
+    Events.on('gameEnded', () => {
+      this.gameEnded = true;
+      this.renderScoreboard();
+      this.renderWinnerBanner();
+    });
+  },
+
+  // ---- Setup screen listeners ----
+  initSetup() {
     document.getElementById('add-player-btn').addEventListener('click', () => {
       const input = document.getElementById('new-player-input');
       if (Game.addPlayer(input.value)) {
@@ -455,9 +491,9 @@ const UI = {
       }
     });
 
-    // Start game
     document.getElementById('start-btn').addEventListener('click', () => {
-      Game.startGame();
+      const colors = this.shuffleColors();
+      Game.startGame(colors);
       this.gridRenderedRound = null;
       this.editingCell = null;
       this.resetWinnerBanner();
@@ -467,6 +503,18 @@ const UI = {
       this.updateEntryDisplay();
     });
 
+    document.getElementById('manage-saved-btn').addEventListener('click', () => {
+      this.renderManage();
+      document.getElementById('manage-modal').classList.add('open');
+    });
+    document.getElementById('close-manage').addEventListener('click', () => {
+      document.getElementById('manage-modal').classList.remove('open');
+      this.renderSavedPlayers();
+    });
+  },
+
+  // ---- Game controls listeners ----
+  initGameControls() {
     // Number buttons
     document.querySelectorAll('.num-btn[data-val]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -496,6 +544,7 @@ const UI = {
       }
     });
 
+    // Qwirkle prompt
     document.getElementById('qwirkle-yes').addEventListener('click', () => {
       this.resolveQwirklePrompt(true);
     });
@@ -525,9 +574,7 @@ const UI = {
     document.getElementById('confirm-end-btn').addEventListener('click', () => {
       document.getElementById('confirm-end-modal').classList.remove('open');
       Game.endGame();
-      this.gameEnded = true;
-      this.renderScoreboard();
-      this.renderWinnerBanner();
+      // gameEnded flag and winner banner now handled by the gameEnded event
     });
 
     // New game
@@ -539,18 +586,10 @@ const UI = {
       this.renderRoster();
       this.updateStartBtn();
     });
+  },
 
-    // Manage saved players
-    document.getElementById('manage-saved-btn').addEventListener('click', () => {
-      this.renderManage();
-      document.getElementById('manage-modal').classList.add('open');
-    });
-    document.getElementById('close-manage').addEventListener('click', () => {
-      document.getElementById('manage-modal').classList.remove('open');
-      this.renderSavedPlayers();
-    });
-
-    // Close modals on overlay click
+  // ---- Modal listeners ----
+  initModals() {
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
@@ -558,6 +597,14 @@ const UI = {
         }
       });
     });
+  },
+
+  // ---- Master init ----
+  init() {
+    this.initEventSubscriptions();
+    this.initSetup();
+    this.initGameControls();
+    this.initModals();
   }
 };
 

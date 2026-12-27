@@ -1146,3 +1146,77 @@ input:focus-visible {
   font-weight: 600;
   border-radius: var(--radius);
 }
+
+/* ============ UTILITY CLASSES ============ */
+.hidden { display: none; }
+
+/* ============ EXTRACTED INLINE STYLES ============ */
+
+/* Turn order hint (setup screen) */
+.turn-order-hint {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Turn count badge (game screen) */
+.turn-count {
+  font-size: 18px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* Keypad modal body */
+.keypad-body {
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Keypad number input */
+.keypad-input {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 700;
+  text-align: center;
+  width: 140px;
+  padding: 10px;
+  border-radius: var(--radius);
+}
+
+/* Keypad submit button */
+.keypad-confirm-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--active-border);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: var(--radius);
+}
+
+/* Bottom-sheet modal variant */
+.modal-bottom-sheet {
+  border-radius: 16px 16px 0 0;
+}
+
+/* Confirm end modal body */
+.confirm-end-body {
+  padding: 20px 16px;
+  text-align: center;
+}
+
+/* End game message */
+.end-game-msg {
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+
+/* Confirm end danger button */
+.confirm-end-danger {
+  background: var(--danger);
+}

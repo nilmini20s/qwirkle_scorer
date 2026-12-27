@@ -4,6 +4,7 @@
  * Pure game logic with zero UI or DOM references. This file manages
  * all the state and rules for a Qwirkle scoring session:
  *
+ *   - Event emitter for decoupled communication
  *   - Saved players list (persisted in localStorage)
  *   - Roster management (add, remove, reorder players for a game)
  *   - Game lifecycle (start, submit turns, end with +6 bonus)
@@ -13,23 +14,39 @@
  * Everything is exposed through a single global `Game` object.
  * The UI layer (ui.js) calls Game methods and reads Game state
  * to render screens — this file never touches the page itself.
+ *
+ * Events emitted:
+ *   - gameStarted          after startGame()
+ *   - turnSubmitted         { playerIdx, score, qwirkle, round }
+ *   - turnEdited            { playerIdx, turnIdx, oldScore, newScore, oldQwirkle, newQwirkle }
+ *   - gameEnded             { winnerIdx, bonusPlayerIdx }
+ *   - newGameReset          after resetForNewGame()
+ *   - entryChanged          after any score-entry state change
  */
 
-const Game = {
+// ---- Simple event emitter ----
+const Events = {
+  _listeners: {},
 
-  // ---- Color palette for player avatars ----
-  PLAYER_COLORS: [
-    '#6366f1', // indigo
-    '#ec4899', // pink
-    '#14b8a6', // teal
-    '#f59e0b', // amber
-    '#8b5cf6', // violet
-    '#ef4444', // red
-    '#06b6d4', // cyan
-    '#84cc16', // lime
-    '#f97316', // orange
-    '#a855f7', // purple
-  ],
+  on(event, fn) {
+    if (!this._listeners[event]) this._listeners[event] = [];
+    this._listeners[event].push(fn);
+  },
+
+  off(event, fn) {
+    const list = this._listeners[event];
+    if (!list) return;
+    this._listeners[event] = list.filter(f => f !== fn);
+  },
+
+  emit(event, data) {
+    const list = this._listeners[event];
+    if (!list) return;
+    list.forEach(fn => fn(data));
+  }
+};
+
+const Game = {
 
   // ---- State ----
   savedPlayers: [],
@@ -91,23 +108,21 @@ const Game = {
   },
 
   // ---- Game lifecycle ----
-  startGame() {
-    // Shuffle colors and assign one per player
-    const shuffled = [...this.PLAYER_COLORS].sort(() => Math.random() - 0.5);
-
+  startGame(playerColors) {
     this.state = {
       players: this.roster.map((name, i) => ({
         name,
         score: 0,
         qwirkles: 0,
         turns: [],
-        color: shuffled[i % shuffled.length]
+        color: playerColors[i]
       })),
       currentPlayer: 0,
       round: 1
     };
     this.lastPlayerIdx = -1;
     this.resetEntry();
+    Events.emit('gameStarted');
   },
 
   // ---- Score helpers for grid display ----
@@ -142,11 +157,16 @@ const Game = {
     const p = this.state.players[endIdx];
     p.score += 6;
     p.turns.push({ score: 6, qwirkle: false, endBonus: true });
+
+    const sorted = this.getSortedResults();
+    const winnerIdx = this.state.players.indexOf(sorted[0]);
+    Events.emit('gameEnded', { winnerIdx, bonusPlayerIdx: endIdx });
   },
 
   resetForNewGame() {
     this.state = null;
     this.roster = [];
+    Events.emit('newGameReset');
   },
 
   // ---- Score entry ----
@@ -154,11 +174,13 @@ const Game = {
     this.entryScore = 0;
     this.entryScoreSelected = false;
     this.entryQwirkle = false;
+    Events.emit('entryChanged');
   },
 
   setEntryScore(value) {
     this.entryScore = value;
     this.entryScoreSelected = true;
+    Events.emit('entryChanged');
   },
 
   canSubmit() {
@@ -167,12 +189,17 @@ const Game = {
 
   submitTurn() {
     if (!this.canSubmit()) return false;
-    const p = this.state.players[this.state.currentPlayer];
-    p.turns.push({ score: this.entryScore, qwirkle: this.entryQwirkle });
-    p.score += this.entryScore;
-    if (this.entryQwirkle) p.qwirkles++;
+    const playerIdx = this.state.currentPlayer;
+    const p = this.state.players[playerIdx];
+    const score = this.entryScore;
+    const qwirkle = this.entryQwirkle;
+    const round = this.state.round;
 
-    this.lastPlayerIdx = this.state.currentPlayer;
+    p.turns.push({ score, qwirkle });
+    p.score += score;
+    if (qwirkle) p.qwirkles++;
+
+    this.lastPlayerIdx = playerIdx;
 
     // advance to next player
     this.state.currentPlayer++;
@@ -182,6 +209,7 @@ const Game = {
     }
 
     this.resetEntry();
+    Events.emit('turnSubmitted', { playerIdx, score, qwirkle, round });
     return true;
   },
 
@@ -189,6 +217,8 @@ const Game = {
   editTurn(playerIdx, turnIdx, newScore, newQwirkle) {
     const p = this.state.players[playerIdx];
     const turn = p.turns[turnIdx];
+    const oldScore = turn.score;
+    const oldQwirkle = turn.qwirkle;
 
     // adjust totals
     p.score -= turn.score;
@@ -198,6 +228,8 @@ const Game = {
     turn.score = newScore;
     turn.qwirkle = newQwirkle;
     p.score += newScore;
+
+    Events.emit('turnEdited', { playerIdx, turnIdx, oldScore, newScore, oldQwirkle, newQwirkle });
   },
 
   // ---- Results ----
