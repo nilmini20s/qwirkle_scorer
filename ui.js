@@ -224,7 +224,7 @@ const UI = {
                 if (turn && !turn.endBonus) {
                   return `<td class="grid-score-cell tappable ${turn.qwirkle ? 'qwirkle' : ''} ${isEditing ? 'editing' : ''}" data-pi="${pi}" data-round="${r}">${turn.score}${turn.qwirkle ? '<span class="grid-q">★</span>' : ''}</td>`;
                 } else if (turn && turn.endBonus) {
-                  return `<td class="grid-score-cell ${turn.qwirkle ? 'qwirkle' : ''}">${turn.score}<span class="grid-q">+6</span></td>`;
+                  return `<td class="grid-score-cell">${turn.score}</td>`;
                 } else if (r === currentRound && isActive) {
                   return `<td class="grid-score-cell tappable current-turn ${this.gameEnded ? 'disabled' : ''}" style="background:${p.color}20">▸</td>`;
                 } else {
