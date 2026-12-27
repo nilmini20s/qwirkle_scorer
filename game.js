@@ -243,3 +243,6 @@ const Game = {
     this.saveSaved();
   }
 };
+
+// Allow Node.js require() for testing — no effect in browsers
+if (typeof module !== 'undefined') module.exports = { Events, Game };
