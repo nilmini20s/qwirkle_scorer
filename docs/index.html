@@ -85,9 +85,21 @@
 }
 
 .winner-popup .winner-name {
-  font-size: 18px;
+  font-size: 32px;
   flex: 1;
   text-align: center;
+}
+
+.winner-announcement {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.winner-trophy {
+  font-size: 48px;
+  line-height: 1;
 }
 
 .winner-popup .new-game-btn {
@@ -1291,7 +1303,10 @@ input:focus-visible {
     <div id="score-grid" class="score-grid"></div>
     <div id="winner-banner" class="winner-popup" hidden>
       <div id="winner-confetti" class="winner-confetti" aria-hidden="true"></div>
-      <span id="winner-display" class="winner-name"></span>
+      <div class="winner-announcement">
+        <span class="winner-trophy" aria-hidden="true">🏆</span>
+        <span id="winner-display" class="winner-name"></span>
+      </div>
       <button id="new-game-btn" class="new-game-btn">New Game</button>
     </div>
   </div>
