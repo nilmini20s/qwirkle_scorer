@@ -2,8 +2,9 @@
   build.js — Qwirkle Score Tracker build script
 
   Combines the separate source files (index.html, styles.css,
-  game.js, ui.js) into a single self-contained docs/index.html
-  that can be opened directly in any browser or hosted anywhere.
+  game.js, ui.js) into a self-contained docs/index.html.
+  Audio is embedded in ui.js as base64, so no external files
+  are needed for browser or GitHub Pages hosting.
 
   The output goes to docs/ (not dist/) so GitHub Pages can serve
   it directly — just set Pages source to "main" branch, "/docs" folder.
@@ -25,7 +26,6 @@ const html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf-8');
 const css = fs.readFileSync(path.join(SRC, 'styles.css'), 'utf-8');
 const gameJs = fs.readFileSync(path.join(SRC, 'game.js'), 'utf-8');
 const uiJs = fs.readFileSync(path.join(SRC, 'ui.js'), 'utf-8');
-
 // Inline CSS: replace <link rel="stylesheet" href="styles.css">
 let output = html.replace(
   /<link\s+rel="stylesheet"\s+href="styles\.css"\s*\/?>/,
