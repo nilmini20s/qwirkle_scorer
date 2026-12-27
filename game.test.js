@@ -157,21 +157,21 @@ describe('Roster management', () => {
 
   it('reorderRoster moves a player up', () => {
     Game.roster = ['Alice', 'Bob', 'Carol'];
-    Game.reorderRoster(1, 'up');
+    Game.reorderRoster(1, 0);
     assert.deepEqual(Game.roster, ['Bob', 'Alice', 'Carol']);
   });
 
   it('reorderRoster moves a player down', () => {
     Game.roster = ['Alice', 'Bob', 'Carol'];
-    Game.reorderRoster(1, 'down');
+    Game.reorderRoster(1, 2);
     assert.deepEqual(Game.roster, ['Alice', 'Carol', 'Bob']);
   });
 
   it('reorderRoster does nothing at boundaries', () => {
     Game.roster = ['Alice', 'Bob'];
-    Game.reorderRoster(0, 'up');   // already at top
+    Game.reorderRoster(0, 0); // already at top
     assert.deepEqual(Game.roster, ['Alice', 'Bob']);
-    Game.reorderRoster(1, 'down'); // already at bottom
+    Game.reorderRoster(1, 1); // already at bottom
     assert.deepEqual(Game.roster, ['Alice', 'Bob']);
   });
 

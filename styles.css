@@ -333,21 +333,50 @@ input:focus-visible {
 
 .roster-item .name { flex: 1; }
 
-.roster-item .move-btns {
-  display: flex;
-  gap: 4px;
+.roster-item .drag-handle {
+  cursor: grab;
+  font-size: 18px;
+  color: var(--text-muted);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 2px 4px;
+  line-height: 1;
+}
+.roster-item .drag-handle:active {
+  cursor: grabbing;
 }
 
-.roster-item .move-btns button {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  font-size: 14px;
+/* Placeholder left behind during drag */
+.roster-item.roster-placeholder {
+  opacity: 0.3;
+  border-style: dashed;
+}
+
+/* Floating ghost that follows the pointer */
+.roster-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0.9;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transform: scale(1.03);
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 500;
+  font-family: var(--font);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roster-ghost {
+    transform: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
 }
 
 .roster-item .remove-btn {

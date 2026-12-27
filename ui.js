@@ -78,6 +78,9 @@ const UI = {
     });
   },
 
+  // ---- Drag-to-reorder state ----
+  _drag: null,
+
   renderRoster() {
     const c = document.getElementById('roster');
     if (Game.roster.length === 0) {
@@ -86,23 +89,16 @@ const UI = {
     }
     c.innerHTML = Game.roster.map((name, i) => `
       <div class="roster-item" data-idx="${i}">
+        <span class="drag-handle" aria-label="Drag to reorder">⠿</span>
         <span class="num">${i + 1}</span>
         <span class="name">${this.esc(name)}</span>
-        <div class="move-btns">
-          <button data-dir="up" ${i === 0 ? 'disabled class="move-disabled"' : ''}>▲</button>
-          <button data-dir="down" ${i === Game.roster.length - 1 ? 'disabled class="move-disabled"' : ''}>▼</button>
-        </div>
         <button class="remove-btn" data-remove="${i}">×</button>
       </div>
     `).join('');
 
-    c.querySelectorAll('.move-btns button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.roster-item');
-        const idx = parseInt(item.dataset.idx);
-        Game.reorderRoster(idx, btn.dataset.dir);
-        this.renderRoster();
-      });
+    // Wire up drag handles
+    c.querySelectorAll('.drag-handle').forEach(handle => {
+      handle.addEventListener('pointerdown', (e) => this._onDragStart(e));
     });
 
     c.querySelectorAll('.remove-btn').forEach(btn => {
@@ -113,6 +109,108 @@ const UI = {
         this.updateStartBtn();
       });
     });
+  },
+
+  // ---- Drag-to-reorder methods ----
+
+  _onDragStart(e) {
+    // Only primary button (touch or left-click)
+    if (e.button !== 0) return;
+    const item = e.target.closest('.roster-item');
+    if (!item) return;
+
+    const roster = document.getElementById('roster');
+    const rect = item.getBoundingClientRect();
+    const rosterRect = roster.getBoundingClientRect();
+
+    // Create a floating clone
+    const ghost = item.cloneNode(true);
+    ghost.classList.add('roster-ghost');
+    ghost.style.width = rect.width + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    document.body.appendChild(ghost);
+
+    // Mark the original as the placeholder
+    item.classList.add('roster-placeholder');
+
+    this._drag = {
+      fromIdx: parseInt(item.dataset.idx),
+      currentIdx: parseInt(item.dataset.idx),
+      ghost: ghost,
+      roster: roster,
+      rosterTop: rosterRect.top,
+      offsetY: e.clientY - rect.top,
+      items: Array.from(roster.querySelectorAll('.roster-item')),
+    };
+
+    // Capture pointer for smooth tracking
+    e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+
+    // Bind move/end (use arrow functions to preserve `this`)
+    this._boundDragMove = (ev) => this._onDragMove(ev);
+    this._boundDragEnd = (ev) => this._onDragEnd(ev);
+    document.addEventListener('pointermove', this._boundDragMove);
+    document.addEventListener('pointerup', this._boundDragEnd);
+    document.addEventListener('pointercancel', this._boundDragEnd);
+  },
+
+  _onDragMove(e) {
+    const d = this._drag;
+    if (!d) return;
+    e.preventDefault();
+
+    // Move the ghost
+    d.ghost.style.top = (e.clientY - d.offsetY) + 'px';
+
+    // Figure out which slot we're over based on midpoints of items
+    const items = d.items;
+    let targetIdx = d.currentIdx;
+    for (let i = 0; i < items.length; i++) {
+      const r = items[i].getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      if (e.clientY < mid) {
+        targetIdx = i;
+        break;
+      }
+      targetIdx = i + 1;
+    }
+    targetIdx = Math.max(0, Math.min(targetIdx, items.length - 1));
+
+    if (targetIdx !== d.currentIdx) {
+      // Move the placeholder in the DOM
+      const placeholder = d.roster.querySelector('.roster-placeholder');
+      if (targetIdx < d.currentIdx) {
+        d.roster.insertBefore(placeholder, items[targetIdx]);
+      } else {
+        const ref = items[targetIdx];
+        d.roster.insertBefore(placeholder, ref.nextSibling);
+      }
+      // Refresh items list and update current
+      d.items = Array.from(d.roster.querySelectorAll('.roster-item'));
+      d.currentIdx = targetIdx;
+    }
+  },
+
+  _onDragEnd(e) {
+    const d = this._drag;
+    if (!d) return;
+
+    document.removeEventListener('pointermove', this._boundDragMove);
+    document.removeEventListener('pointerup', this._boundDragEnd);
+    document.removeEventListener('pointercancel', this._boundDragEnd);
+
+    // Remove ghost
+    d.ghost.remove();
+
+    // Apply the reorder in Game state
+    if (d.fromIdx !== d.currentIdx) {
+      Game.reorderRoster(d.fromIdx, d.currentIdx);
+    }
+
+    this._drag = null;
+    this.renderRoster();
   },
 
   updateStartBtn() {

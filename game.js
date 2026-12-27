@@ -96,12 +96,10 @@ const Game = {
     this.roster.splice(idx, 1);
   },
 
-  reorderRoster(idx, direction) {
-    if (direction === 'up' && idx > 0) {
-      [this.roster[idx], this.roster[idx - 1]] = [this.roster[idx - 1], this.roster[idx]];
-    } else if (direction === 'down' && idx < this.roster.length - 1) {
-      [this.roster[idx], this.roster[idx + 1]] = [this.roster[idx + 1], this.roster[idx]];
-    }
+  reorderRoster(fromIdx, toIdx) {
+    if (fromIdx === toIdx) return;
+    const [item] = this.roster.splice(fromIdx, 1);
+    this.roster.splice(toIdx, 0, item);
   },
 
   canStart() {

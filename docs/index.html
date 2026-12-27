@@ -360,21 +360,50 @@ input:focus-visible {
 
 .roster-item .name { flex: 1; }
 
-.roster-item .move-btns {
-  display: flex;
-  gap: 4px;
+.roster-item .drag-handle {
+  cursor: grab;
+  font-size: 18px;
+  color: var(--text-muted);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 2px 4px;
+  line-height: 1;
+}
+.roster-item .drag-handle:active {
+  cursor: grabbing;
 }
 
-.roster-item .move-btns button {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  font-size: 14px;
+/* Placeholder left behind during drag */
+.roster-item.roster-placeholder {
+  opacity: 0.3;
+  border-style: dashed;
+}
+
+/* Floating ghost that follows the pointer */
+.roster-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0.9;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transform: scale(1.03);
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 500;
+  font-family: var(--font);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roster-ghost {
+    transform: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
 }
 
 .roster-item .remove-btn {
@@ -993,6 +1022,15 @@ input:focus-visible {
   border: 1px solid var(--border);
 }
 
+.topbar-btns .mute-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+
 .topbar-btns .end-game-btn {
   color: var(--danger);
 }
@@ -1292,7 +1330,7 @@ input:focus-visible {
   </div>
 
   <div class="setup-section">
-    <h2>Turn Order <span class="turn-order-hint">(drag or use arrows to reorder by seating)</span></h2>
+    <h2>Turn Order <span class="turn-order-hint">(drag to reorder)</span></h2>
     <div id="roster" class="roster"></div>
   </div>
 
@@ -1304,6 +1342,7 @@ input:focus-visible {
   <div class="game-topbar">
     <span class="game-title">Qwirkle Score</span>
     <div class="topbar-btns">
+      <button id="mute-btn" class="mute-btn" aria-label="Toggle sound">🔊</button>
       <button id="end-game-btn" class="end-game-btn">End Game</button>
     </div>
   </div>
@@ -1502,12 +1541,10 @@ const Game = {
     this.roster.splice(idx, 1);
   },
 
-  reorderRoster(idx, direction) {
-    if (direction === 'up' && idx > 0) {
-      [this.roster[idx], this.roster[idx - 1]] = [this.roster[idx - 1], this.roster[idx]];
-    } else if (direction === 'down' && idx < this.roster.length - 1) {
-      [this.roster[idx], this.roster[idx + 1]] = [this.roster[idx + 1], this.roster[idx]];
-    }
+  reorderRoster(fromIdx, toIdx) {
+    if (fromIdx === toIdx) return;
+    const [item] = this.roster.splice(fromIdx, 1);
+    this.roster.splice(toIdx, 0, item);
   },
 
   canStart() {
@@ -1741,6 +1778,9 @@ const UI = {
     });
   },
 
+  // ---- Drag-to-reorder state ----
+  _drag: null,
+
   renderRoster() {
     const c = document.getElementById('roster');
     if (Game.roster.length === 0) {
@@ -1749,23 +1789,16 @@ const UI = {
     }
     c.innerHTML = Game.roster.map((name, i) => `
       <div class="roster-item" data-idx="${i}">
+        <span class="drag-handle" aria-label="Drag to reorder">⠿</span>
         <span class="num">${i + 1}</span>
         <span class="name">${this.esc(name)}</span>
-        <div class="move-btns">
-          <button data-dir="up" ${i === 0 ? 'disabled class="move-disabled"' : ''}>▲</button>
-          <button data-dir="down" ${i === Game.roster.length - 1 ? 'disabled class="move-disabled"' : ''}>▼</button>
-        </div>
         <button class="remove-btn" data-remove="${i}">×</button>
       </div>
     `).join('');
 
-    c.querySelectorAll('.move-btns button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.roster-item');
-        const idx = parseInt(item.dataset.idx);
-        Game.reorderRoster(idx, btn.dataset.dir);
-        this.renderRoster();
-      });
+    // Wire up drag handles
+    c.querySelectorAll('.drag-handle').forEach(handle => {
+      handle.addEventListener('pointerdown', (e) => this._onDragStart(e));
     });
 
     c.querySelectorAll('.remove-btn').forEach(btn => {
@@ -1778,6 +1811,108 @@ const UI = {
     });
   },
 
+  // ---- Drag-to-reorder methods ----
+
+  _onDragStart(e) {
+    // Only primary button (touch or left-click)
+    if (e.button !== 0) return;
+    const item = e.target.closest('.roster-item');
+    if (!item) return;
+
+    const roster = document.getElementById('roster');
+    const rect = item.getBoundingClientRect();
+    const rosterRect = roster.getBoundingClientRect();
+
+    // Create a floating clone
+    const ghost = item.cloneNode(true);
+    ghost.classList.add('roster-ghost');
+    ghost.style.width = rect.width + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    document.body.appendChild(ghost);
+
+    // Mark the original as the placeholder
+    item.classList.add('roster-placeholder');
+
+    this._drag = {
+      fromIdx: parseInt(item.dataset.idx),
+      currentIdx: parseInt(item.dataset.idx),
+      ghost: ghost,
+      roster: roster,
+      rosterTop: rosterRect.top,
+      offsetY: e.clientY - rect.top,
+      items: Array.from(roster.querySelectorAll('.roster-item')),
+    };
+
+    // Capture pointer for smooth tracking
+    e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+
+    // Bind move/end (use arrow functions to preserve `this`)
+    this._boundDragMove = (ev) => this._onDragMove(ev);
+    this._boundDragEnd = (ev) => this._onDragEnd(ev);
+    document.addEventListener('pointermove', this._boundDragMove);
+    document.addEventListener('pointerup', this._boundDragEnd);
+    document.addEventListener('pointercancel', this._boundDragEnd);
+  },
+
+  _onDragMove(e) {
+    const d = this._drag;
+    if (!d) return;
+    e.preventDefault();
+
+    // Move the ghost
+    d.ghost.style.top = (e.clientY - d.offsetY) + 'px';
+
+    // Figure out which slot we're over based on midpoints of items
+    const items = d.items;
+    let targetIdx = d.currentIdx;
+    for (let i = 0; i < items.length; i++) {
+      const r = items[i].getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      if (e.clientY < mid) {
+        targetIdx = i;
+        break;
+      }
+      targetIdx = i + 1;
+    }
+    targetIdx = Math.max(0, Math.min(targetIdx, items.length - 1));
+
+    if (targetIdx !== d.currentIdx) {
+      // Move the placeholder in the DOM
+      const placeholder = d.roster.querySelector('.roster-placeholder');
+      if (targetIdx < d.currentIdx) {
+        d.roster.insertBefore(placeholder, items[targetIdx]);
+      } else {
+        const ref = items[targetIdx];
+        d.roster.insertBefore(placeholder, ref.nextSibling);
+      }
+      // Refresh items list and update current
+      d.items = Array.from(d.roster.querySelectorAll('.roster-item'));
+      d.currentIdx = targetIdx;
+    }
+  },
+
+  _onDragEnd(e) {
+    const d = this._drag;
+    if (!d) return;
+
+    document.removeEventListener('pointermove', this._boundDragMove);
+    document.removeEventListener('pointerup', this._boundDragEnd);
+    document.removeEventListener('pointercancel', this._boundDragEnd);
+
+    // Remove ghost
+    d.ghost.remove();
+
+    // Apply the reorder in Game state
+    if (d.fromIdx !== d.currentIdx) {
+      Game.reorderRoster(d.fromIdx, d.currentIdx);
+    }
+
+    this._drag = null;
+    this.renderRoster();
+  },
+
   updateStartBtn() {
     document.getElementById('start-btn').disabled = !Game.canStart();
   },
@@ -1786,6 +1921,7 @@ const UI = {
   gridRenderedRound: null,
   editingCell: null,  // { playerIdx, round } when inline-editing a score cell
   gameEnded: false,
+  isMuted: false,
   qwirklePromptTimer: null,
   qwirkleSound: null,
   submitTurnSound: null,
@@ -2150,6 +2286,15 @@ const UI = {
   },
 
   initSounds() {
+    // Restore mute state from localStorage
+    this.isMuted = localStorage.getItem('qwirkle_muted') === '1';
+    const muteBtn = document.getElementById('mute-btn');
+    if (muteBtn) {
+      muteBtn.textContent = this.isMuted ? '🔇' : '🔊';
+      muteBtn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+      muteBtn.addEventListener('click', () => this.toggleMute());
+    }
+
     // Source: mixkit.co "Modern technology select" (mixkit-modern-technology-select-3124)
     this.submitTurnSound = new Audio('data:audio/mp3;base64,SUQzBAAAAAACbFRFTkMAAAANAAADTG9naWMgUHJvIFgAVERSQwAAAAwAAAMyMDE1LTAyLTAxAFRYWFgAAAARAAADY29kaW5nX2hpc3RvcnkAAFRYWFgAAAAaAAADdGltZV9yZWZlcmVuY2UAMTU4NzYwMDAwAFRYWFgAAAEJAAADdW1pZAAweDAwMDAwMDAwODIyMzRBNDMxMDU0MDBGNzcwRDhBNTU2RkY3RjAwMDAwMDFERTMwMDAwNjAwMDAwMDAwMDAwMDAwMDAwMDAwMEM2RjQxNTBBMDEwMDAwMDA3MDUwNkQ3NUZGN0YwMDAwQTBEMEE1NTZGRjdGMDAwMEVBQzYyRThCAFRTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMABDVE9DAAAACgAAdG9jAAMBY2gwAENIQVAAAAAsAABjaDAAAAAAAAAAAfT//////////1RJVDIAAAAOAAADVGVtcG86IDEyMC4wAAAAAAAAAAAAAAD/+1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABYaW5nAAAADwAAABUAABHpAEVFRUWAgICAgJeXl5eXnZ2dnZ2jo6OjqKioqKiurq6urrS0tLS0urq6usDAwMDAxcXFxcXLy8vLy9HR0dHX19fX193d3d3d4uLi4uLo6Ojo7u7u7u709PT09Pr6+vr6/////wAAAABMYXZjNTguMTMAAAAAAAAAAAAAAAAkBh4AAAAAAAAR6ZPgth8AAAAAAAAAAAAAAAAAAAAA//vgZAAAAfQAXP0AAAhFgArfoIABMBI9UfndFA1rR6h/N9LAzLq0IQBQZduuwfB8HwfAihAGC4IAgCFyz+D4Pg/KAgCBzB8H3+QB8HwfB8CAgCBz//Ln4IHP+CH+GNRz/+H8zM2Xd6dJgJGsEAQBAEATWXB+H4ILEhzg+D4Pg+BAQOKDB8HwfiMHwfB8Pghy4P5cEAQBA4AwfB8//iAMf/wICAY///wQmac6AFAAAAAAAc4ZAALAAC4GGBoDEQAQaWQMAgAXOYHhlXMFgfDAEKwPMBReMoiTMIysOPTAC4HogGWHmCWmluCxJnIEUHMhlCE2MZKIDFjGhTfGjhszUpTbpmYuwIQCpEwHBV+Z0GaAcDgjLGMFsVcwCYAUplEpHEDMwE81hGmRJYgO3OFLmQv81oZjIbKGIDzBjRYE6j95Ujls7UqYCqUKA0wlhkTn0jF+dd2ZvOvCH3ftQRxORGHYdyvxF0gaWGSOF2Xz9y/DIVMGtBSiMSyfqSyH7eRfZAEis0ldq7Yk70PTbuwVKohAlHFIpE4vAcmjb/xeihuLtcllhwFAH1rSqHsbOsasMxJrUHmDHF8rdPcwsZ4Yd7jkyJB2EsEU3a/F5zO3SYfhhz/YlEYds/3H5lrLci/y91blTInMBUBSFZEmM+YyEN+0QBpVJDAkJb/eu/+OPMa03V5Uw7/MZem2ZAaoRLbNb9Ycz//1zPv16e3Yr22sLCMELXrrft+AfkwAgAIAAAAAABCCkAAAAAw49NSN4tbQll46vZbDUXnHpTCCw6cgO63LpkQAS9mptYryLSC4LA4HV1v27ksRWcGQp7SqVNde/mqSwmixGQpkmGAqPDNxAwGDA19uK33DbdTEUCINWLILOJkavAwDIoAKgACBBARB2efaeNggDy3SDwJBUrC8wSA8wUCFrqrVNwAA5gIAo8ALvxeKTc+YBAAgMkD7NaWGdFnKgLIgaBSQ7c5A1hxIV7JTAkQjG8HHLZ2/cUr08OUmprOlwpqarSymt8NW3a1qTy/K87sZqUli/UsQ/T9m4byxxx/u9ZSqZdmQl7WCyaK3bP3K2+SqjhlEEwHABqcvlljmsOfhzuuZ/FdWu/yapaV9X2XM98NRqNUsZsY8q1nKtf+oRT37tBfqZX6elmnpiNmngbUu3Ln4hKpatvCi/PPvP/n/hhzWGFvWEbf+LsQhyxbV6VemDHAAAAAAAwQBAQBAAOSgQrcCSQs0x4AQ6mRnxhjCMgRjAyCgQxIvMKIzSnU7csOfUjNiU2YxMD8NIxrzQjAUCYMcc+swuwgzOMRFN9VlsyGgqjDMB3NMy5IxjzMxoiw5QORzDXMqMScFEwFAAhQCowaQdjBvBiHAAjAdAIDgBy3RgsACmAAACAABDBLA//vgZEgAD/CPTP5vwKMIj/lvzFQCFW0hH/2dgCFQmWO3g0AEKMAABswGgC1MFor9a2KgEy6mg0wcQWDAwAdMDMBMqgAmA0A2XOCgB5gMANmAsA2SAGmCQBfWeZMiiR1avDscMAMBJS5hKfxgTAZmACA4YEoDxgMgMF7jCEATFQAkuoEmpGIQbDBEBBDgCoHbsupspgOg/GECBsHAPuSxowAQBhAACAgCUHVDTACAJMAwBVlz26jPLLlz9e9OQ1KZa2RYu5llSjpgCAIhUAgwCwBCywjAIMBkCYwNwTDAEAfMCYDeXyi3nk2LUzMXKezh3eEba9Lv/ZgtA8mAWA0UADFuUjgMAEitca0zp4pFvKVUrSX8pbG+cp85ex+j787nceL8sssYijK/EZ5xlT6vzHmktrNSmW8gFYVCTKnxLUiEAQwDQDDANAQYUYB4FhgegCGCeCcLAXFuRCAIYBoBxgIgKa1vDf71/NZf/c7WFbJ+jAAAfGACSgAV8+dqZZdyz3j/K28Ob1urh2tt0YbhMSxzy2F0B0AAAAAAUgDEAoCAAAJEi68us16tbfcc5U4VyvlkJ5AwEGzoYQLgNpAZoJQBwPIkACKw5AtgYdHgf0qMZDnCEtFRefRIqMqMyXiAv0Vo1qKRMiEoW+jHCr9a1pE0xRQC10B4AAwODgMLhgLRgOUIEDIg3NUBdGwAqqAyIVwDhc6iHFYDA5EAyaHARAML/CZBjUOiC0YMtEoIDBgIUqQs2qOVU0daWQ0uCzhyR2hqQpELfQbARSQfEy+Q6l1er4N1iZJoZZaiaRYmiGkFLp0gP/rTf/6zFS2jKl42IaQ4gx8yIsOcsyGWMTxAhjQ1aGRTobKF7QMAAEYI5Q6RQIhX///k0cf+mZhniUAAF3uaAO41W16XTkcv7/Lc3Xs5Myrq2q9bimK8gVBDEx4y0+Nbgjo544NsM8OzKBkDCLNYCZ016ex7Gaj7Q9MsNXau11pTGeOkoEy6HquN3H6X9ztXOU0sZhmHYdsU1LDrXUvWGxmxSd1ay1Ypn2cqBl5AUGMNEDExAw0ELfNtnS5bpcefhl+X5f/NZWsqamtflvGvvPeuf/P//w/PlWlPN///4lBUS4bDfABy+5AAPNPmEJqT6zEukBFyjml42S0W/r9SS6T8xRRZ0E2MnRWjRZdZiiYmqVKoySLxeGWELClgyEBhRwGZPAaM8BlxwBQoW4gJMl5J+sAySIywSUTwIAASQCMdTNmr17X+ta1/xBiwYDtgIUSFDEwr1nbL9WtXX/xbf6GaGFCU7///6zxL///5VUxBTUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//uQZD0P8cQmQeHgFhAAAA/wAAABAAABpAAAACAAADSAAAAEVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV');
     // Source: mixkit.co "Achievement Bell" (mixkit-achievement-bell-600)
@@ -2159,11 +2304,19 @@ const UI = {
   },
 
   playSound(sound) {
-    if (!sound) return;
+    if (!sound || this.isMuted) return;
     sound.currentTime = 0;
     sound.play().catch(error => {
       console.warn('Unable to play sound:', error);
     });
+  },
+
+  toggleMute() {
+    this.isMuted = !this.isMuted;
+    const btn = document.getElementById('mute-btn');
+    btn.textContent = this.isMuted ? '🔇' : '🔊';
+    btn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+    localStorage.setItem('qwirkle_muted', this.isMuted ? '1' : '0');
   },
 
   // ---- Setup screen listeners ----
