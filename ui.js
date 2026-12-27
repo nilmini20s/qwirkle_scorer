@@ -176,6 +176,11 @@ const UI = {
     const currentRound = Game.state.round;
     const visibleRounds = [];
     for (let r = 1; r <= Math.max(totalRounds, currentRound); r++) visibleRounds.push(r);
+    const isFinishRound = r =>
+      Game.state.players.some((_, pi) => {
+        const turn = Game.getPlayerRoundScore(pi, r);
+        return turn && turn.endBonus;
+      });
 
     const previousScrollLeft = grid.querySelector('.grid-round-scroll')?.scrollLeft || 0;
     const shouldScrollToCurrent = this.gridRenderedRound !== currentRound;
@@ -211,7 +216,10 @@ const UI = {
       <table class="grid-table grid-round-table">
         <thead>
           <tr>
-            ${visibleRounds.map(r => `<th class="grid-round-header ${r === currentRound ? 'current' : ''}">R${r}</th>`).join('')}
+            ${visibleRounds.map(r => {
+              const finishRound = isFinishRound(r);
+              return `<th class="grid-round-header ${finishRound ? 'finish' : r === currentRound ? 'current' : ''}" ${finishRound ? 'title="Game finished"' : ''}>${finishRound ? '🏁' : `R${r}`}</th>`;
+            }).join('')}
           </tr>
         </thead>
         <tbody>
@@ -224,7 +232,7 @@ const UI = {
                 if (turn && !turn.endBonus) {
                   return `<td class="grid-score-cell tappable ${turn.qwirkle ? 'qwirkle' : ''} ${isEditing ? 'editing' : ''}" data-pi="${pi}" data-round="${r}">${turn.score}${turn.qwirkle ? '<span class="grid-q">★</span>' : ''}</td>`;
                 } else if (turn && turn.endBonus) {
-                  return `<td class="grid-score-cell">${turn.score}</td>`;
+                  return `<td class="grid-score-cell finish-score">${turn.score}</td>`;
                 } else if (r === currentRound && isActive) {
                   return `<td class="grid-score-cell tappable current-turn ${this.gameEnded ? 'disabled' : ''}" style="background:${p.color}20">▸</td>`;
                 } else {

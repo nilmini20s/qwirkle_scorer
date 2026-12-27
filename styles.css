@@ -618,6 +618,10 @@ input:focus-visible {
   color: var(--active-border);
 }
 
+.grid-round-header.finish {
+  font-size: 20px;
+}
+
 .grid-table td {
   padding: 6px;
   text-align: center;
@@ -727,6 +731,11 @@ input:focus-visible {
 
 .grid-score-cell.qwirkle {
   color: var(--accent);
+  font-weight: 700;
+}
+
+.grid-score-cell.finish-score {
+  color: var(--success);
   font-weight: 700;
 }
 
