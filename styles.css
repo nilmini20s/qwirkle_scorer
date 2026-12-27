@@ -966,6 +966,15 @@ input:focus-visible {
   border: 1px solid var(--border);
 }
 
+.topbar-btns .mute-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+
 .topbar-btns .end-game-btn {
   color: var(--danger);
 }
