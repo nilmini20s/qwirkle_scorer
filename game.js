@@ -56,6 +56,7 @@ const Game = {
   entryScoreSelected: false,
   entryQwirkle: false,
   lastPlayerIdx: -1,
+  gameEnded: false,
 
   // ---- Persistence ----
   loadSaved() {
@@ -121,6 +122,7 @@ const Game = {
       round: 1
     };
     this.lastPlayerIdx = -1;
+    this.gameEnded = false;
     this.resetEntry();
     Events.emit('gameStarted');
   },
@@ -153,6 +155,7 @@ const Game = {
   },
 
   endGame() {
+    if (this.gameEnded) return false;
     const endIdx = this.getEndBonusPlayerIdx();
     const p = this.state.players[endIdx];
     p.score += 6;
@@ -160,12 +163,15 @@ const Game = {
 
     const sorted = this.getSortedResults();
     const winnerIdx = this.state.players.indexOf(sorted[0]);
+    this.gameEnded = true;
     Events.emit('gameEnded', { winnerIdx, bonusPlayerIdx: endIdx });
+    return true;
   },
 
   resetForNewGame() {
     this.state = null;
     this.roster = [];
+    this.gameEnded = false;
     Events.emit('newGameReset');
   },
 
@@ -188,7 +194,7 @@ const Game = {
   },
 
   submitTurn() {
-    if (!this.canSubmit()) return false;
+    if (this.gameEnded || !this.canSubmit()) return false;
     const playerIdx = this.state.currentPlayer;
     const p = this.state.players[playerIdx];
     const score = this.entryScore;

@@ -34,6 +34,7 @@ function resetAll() {
   Game.entryScoreSelected = false;
   Game.entryQwirkle = false;
   Game.lastPlayerIdx = -1;
+  Game.gameEnded = false;
   localStorage.clear();
 }
 
@@ -330,6 +331,16 @@ describe('Turn submission', () => {
 
   it('rejects submission when nothing is selected', () => {
     assert.equal(Game.submitTurn(), false);
+  });
+
+  it('rejects submissions after the game ends', () => {
+    Game.endGame();
+    const turnsAfterEnd = Game.state.players[0].turns.length;
+    Game.setEntryScore(8);
+
+    assert.equal(Game.submitTurn(), false);
+    assert.equal(Game.state.players[0].turns.length, turnsAfterEnd);
+    assert.equal(Game.state.round, 1);
   });
 
   it('records a basic turn', () => {
