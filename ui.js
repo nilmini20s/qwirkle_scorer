@@ -92,6 +92,10 @@ const UI = {
         <span class="drag-handle" aria-label="Drag to reorder">⠿</span>
         <span class="num">${i + 1}</span>
         <span class="name">${this.esc(name)}</span>
+        <div class="move-btns">
+          <button data-dir="up" aria-label="Move ${this.esc(name)} up" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button data-dir="down" aria-label="Move ${this.esc(name)} down" ${i === Game.roster.length - 1 ? 'disabled' : ''}>▼</button>
+        </div>
         <button class="remove-btn" data-remove="${i}">×</button>
       </div>
     `).join('');
@@ -99,6 +103,16 @@ const UI = {
     // Wire up drag handles
     c.querySelectorAll('.drag-handle').forEach(handle => {
       handle.addEventListener('pointerdown', (e) => this._onDragStart(e));
+    });
+
+    c.querySelectorAll('.move-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.roster-item');
+        const idx = parseInt(item.dataset.idx);
+        const targetIdx = btn.dataset.dir === 'up' ? idx - 1 : idx + 1;
+        Game.reorderRoster(idx, targetIdx);
+        this.renderRoster();
+      });
     });
 
     c.querySelectorAll('.remove-btn').forEach(btn => {

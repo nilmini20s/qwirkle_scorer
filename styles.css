@@ -333,6 +333,27 @@ input:focus-visible {
 
 .roster-item .name { flex: 1; }
 
+.roster-item .move-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.roster-item .move-btns button {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.roster-item .move-btns button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .roster-item .drag-handle {
   cursor: grab;
   font-size: 18px;
