@@ -68,14 +68,6 @@ const UI = {
       return `<button class="saved-player-chip ${inRoster ? 'selected' : ''}" data-name="${this.esc(name)}">${this.esc(name)}</button>`;
     }).join('');
 
-    c.querySelectorAll('.saved-player-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Game.toggleRosterPlayer(btn.dataset.name);
-        this.renderSavedPlayers();
-        this.renderRoster();
-        this.updateStartBtn();
-      });
-    });
   },
 
   // ---- Drag-to-reorder state ----
@@ -99,29 +91,6 @@ const UI = {
       </div>
     `).join('');
 
-    // Wire up the whole card for dragging
-    c.querySelectorAll('.roster-item').forEach(item => {
-      item.addEventListener('pointerdown', (e) => this._onDragStart(e));
-    });
-
-    c.querySelectorAll('.move-btns button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.roster-item');
-        const idx = parseInt(item.dataset.idx);
-        const targetIdx = btn.dataset.dir === 'up' ? idx - 1 : idx + 1;
-        Game.reorderRoster(idx, targetIdx);
-        this.renderRoster();
-      });
-    });
-
-    c.querySelectorAll('.remove-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Game.removeFromRoster(parseInt(btn.dataset.remove));
-        this.renderRoster();
-        this.renderSavedPlayers();
-        this.updateStartBtn();
-      });
-    });
   },
 
   // ---- Drag-to-reorder methods ----
@@ -367,13 +336,6 @@ const UI = {
     });
     this.gridRenderedRound = currentRound;
 
-    // Wire up tappable score cells for inline editing
-    grid.querySelectorAll('.grid-score-cell.tappable').forEach(cell => {
-      cell.addEventListener('click', () => {
-        if (this.gameEnded && (cell.classList.contains('current-turn') || cell.classList.contains('empty'))) return;
-        this.startCellEdit(parseInt(cell.dataset.pi), parseInt(cell.dataset.round));
-      });
-    });
   },
 
   // ---- Inline cell editing ----
@@ -569,13 +531,6 @@ const UI = {
       </div>
     `).join('');
 
-    body.querySelectorAll('.ht-edit').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Game.removeSavedPlayer(parseInt(btn.dataset.idx));
-        this.renderManage();
-        this.renderSavedPlayers();
-      });
-    });
   },
 
   // ---- Event subscriptions ----
@@ -629,6 +584,65 @@ const UI = {
     btn.textContent = this.isMuted ? '🔇' : '🔊';
     btn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
     localStorage.setItem('qwirkle_muted', this.isMuted ? '1' : '0');
+  },
+
+  // ---- Delegated event listeners (set up once, never re-wired) ----
+  initDelegation() {
+    // Saved-player chips
+    document.getElementById('saved-players').addEventListener('click', (e) => {
+      const chip = e.target.closest('.saved-player-chip');
+      if (!chip) return;
+      Game.toggleRosterPlayer(chip.dataset.name);
+      this.renderSavedPlayers();
+      this.renderRoster();
+      this.updateStartBtn();
+    });
+
+    // Roster: move up/down, remove, and drag-to-reorder
+    const roster = document.getElementById('roster');
+    roster.addEventListener('click', (e) => {
+      const moveBtn = e.target.closest('.move-btns button');
+      if (moveBtn) {
+        const item = moveBtn.closest('.roster-item');
+        const idx = parseInt(item.dataset.idx);
+        const targetIdx = moveBtn.dataset.dir === 'up' ? idx - 1 : idx + 1;
+        Game.reorderRoster(idx, targetIdx);
+        this.renderRoster();
+        return;
+      }
+
+      const removeBtn = e.target.closest('.remove-btn');
+      if (removeBtn) {
+        Game.removeFromRoster(parseInt(removeBtn.dataset.remove));
+        this.renderRoster();
+        this.renderSavedPlayers();
+        this.updateStartBtn();
+        return;
+      }
+    });
+
+    roster.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.roster-item')) {
+        this._onDragStart(e);
+      }
+    });
+
+    // Score grid: tappable cells for inline editing
+    document.getElementById('score-grid').addEventListener('click', (e) => {
+      const cell = e.target.closest('.grid-score-cell.tappable');
+      if (!cell) return;
+      if (this.gameEnded && (cell.classList.contains('current-turn') || cell.classList.contains('empty'))) return;
+      this.startCellEdit(parseInt(cell.dataset.pi), parseInt(cell.dataset.round));
+    });
+
+    // Manage saved players: remove buttons
+    document.getElementById('manage-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ht-edit');
+      if (!btn) return;
+      Game.removeSavedPlayer(parseInt(btn.dataset.idx));
+      this.renderManage();
+      this.renderSavedPlayers();
+    });
   },
 
   // ---- Setup screen listeners ----
@@ -768,6 +782,7 @@ const UI = {
   init() {
     this.initSounds();
     this.initEventSubscriptions();
+    this.initDelegation();
     this.initSetup();
     this.initGameControls();
     this.initModals();
