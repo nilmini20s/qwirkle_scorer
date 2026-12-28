@@ -3,8 +3,10 @@
 
   Combines the separate source files (index.html, styles.css,
   game.js, ui.js) into a self-contained docs/index.html.
-  Audio is embedded in ui.js as base64, so no external files
-  are needed for browser or GitHub Pages hosting.
+
+  Audio base64 data lives in sounds/*.b64.txt to keep ui.js small
+  and readable. This script injects the data URIs at build time
+  via placeholder markers (__SOUND_SUBMITTURNSOUND__, etc.).
 
   The output goes to docs/ (not dist/) so GitHub Pages can serve
   it directly — just set Pages source to "main" branch, "/docs" folder.
@@ -20,12 +22,26 @@ const path = require('path');
 
 const SRC = __dirname;
 const DIST = path.join(SRC, 'docs');
+const SOUNDS = path.join(SRC, 'sounds');
 
 // Read source files
 const html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf-8');
 const css = fs.readFileSync(path.join(SRC, 'styles.css'), 'utf-8');
 const gameJs = fs.readFileSync(path.join(SRC, 'game.js'), 'utf-8');
-const uiJs = fs.readFileSync(path.join(SRC, 'ui.js'), 'utf-8');
+let uiJs = fs.readFileSync(path.join(SRC, 'ui.js'), 'utf-8');
+
+// Inject sound data URIs into ui.js placeholders
+const soundFiles = {
+  '__SOUND_SUBMITTURNSOUND__': 'submitTurnSound.b64.txt',
+  '__SOUND_QWIRKLESOUND__': 'qwirkleSound.b64.txt',
+  '__SOUND_VICTORYSOUND__': 'victorySound.b64.txt',
+};
+
+for (const [placeholder, filename] of Object.entries(soundFiles)) {
+  const b64 = fs.readFileSync(path.join(SOUNDS, filename), 'utf-8').trim();
+  uiJs = uiJs.replace(placeholder, `data:audio/mp3;base64,${b64}`);
+}
+
 // Inline CSS: replace <link rel="stylesheet" href="styles.css">
 let output = html.replace(
   /<link\s+rel="stylesheet"\s+href="styles\.css"\s*\/?>/,
