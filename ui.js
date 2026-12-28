@@ -445,6 +445,7 @@ const UI = {
 
   enterScore(score) {
     if (this.gameEnded) return;
+    if (!document.getElementById('qwirkle-prompt').hidden) return;
     this.hideQwirklePrompt();
     if (score >= 12) {
       this.askQwirkle(score);
