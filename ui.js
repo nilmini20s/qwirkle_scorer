@@ -89,7 +89,6 @@ const UI = {
     }
     c.innerHTML = Game.roster.map((name, i) => `
       <div class="roster-item" data-idx="${i}">
-        <span class="drag-handle" aria-label="Drag to reorder">⠿</span>
         <span class="num">${i + 1}</span>
         <span class="name">${this.esc(name)}</span>
         <div class="move-btns">
@@ -100,9 +99,9 @@ const UI = {
       </div>
     `).join('');
 
-    // Wire up drag handles
-    c.querySelectorAll('.drag-handle').forEach(handle => {
-      handle.addEventListener('pointerdown', (e) => this._onDragStart(e));
+    // Wire up the whole card for dragging
+    c.querySelectorAll('.roster-item').forEach(item => {
+      item.addEventListener('pointerdown', (e) => this._onDragStart(e));
     });
 
     c.querySelectorAll('.move-btns button').forEach(btn => {
@@ -130,12 +129,12 @@ const UI = {
   _onDragStart(e) {
     // Only primary button (touch or left-click)
     if (e.button !== 0) return;
+    if (e.target.closest('button')) return;
     const item = e.target.closest('.roster-item');
     if (!item) return;
 
     const roster = document.getElementById('roster');
     const rect = item.getBoundingClientRect();
-    const rosterRect = roster.getBoundingClientRect();
 
     // Create a floating clone
     const ghost = item.cloneNode(true);
@@ -153,7 +152,6 @@ const UI = {
       currentIdx: parseInt(item.dataset.idx),
       ghost: ghost,
       roster: roster,
-      rosterTop: rosterRect.top,
       offsetY: e.clientY - rect.top,
       items: Array.from(roster.querySelectorAll('.roster-item')),
     };
@@ -164,7 +162,7 @@ const UI = {
 
     // Bind move/end (use arrow functions to preserve `this`)
     this._boundDragMove = (ev) => this._onDragMove(ev);
-    this._boundDragEnd = (ev) => this._onDragEnd(ev);
+    this._boundDragEnd = () => this._onDragEnd();
     document.addEventListener('pointermove', this._boundDragMove);
     document.addEventListener('pointerup', this._boundDragEnd);
     document.addEventListener('pointercancel', this._boundDragEnd);
@@ -207,7 +205,7 @@ const UI = {
     }
   },
 
-  _onDragEnd(e) {
+  _onDragEnd() {
     const d = this._drag;
     if (!d) return;
 

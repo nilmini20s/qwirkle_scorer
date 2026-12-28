@@ -322,7 +322,13 @@ input:focus-visible {
   border-radius: var(--radius);
   font-size: 16px;
   font-weight: 500;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
+
+.roster-item:active { cursor: grabbing; }
 
 .roster-item .num {
   font-family: var(--font-mono);
@@ -352,20 +358,6 @@ input:focus-visible {
 .roster-item .move-btns button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
-}
-
-.roster-item .drag-handle {
-  cursor: grab;
-  font-size: 18px;
-  color: var(--text-muted);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  padding: 2px 4px;
-  line-height: 1;
-}
-.roster-item .drag-handle:active {
-  cursor: grabbing;
 }
 
 /* Placeholder left behind during drag */
