@@ -545,6 +545,14 @@ const UI = {
       }
     });
 
+    Events.on('turnEdited', (data) => {
+      if (data.newQwirkle) {
+        this.playSound(this.qwirkleSound);
+      } else {
+        this.playSound(this.submitTurnSound);
+      }
+    });
+
     Events.on('gameEnded', () => {
       this.gameEnded = true;
       this.renderScoreboard();
