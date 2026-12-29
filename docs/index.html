@@ -869,6 +869,10 @@ input:focus-visible {
   padding: 0 4px;
 }
 
+.score-entry:not(.edit-mode) .entry-header {
+  display: none;
+}
+
 .entry-header .turn-label {
   font-size: 18px;
   font-weight: 600;
@@ -1428,7 +1432,6 @@ input:focus-visible {
     <div class="entry-header">
       <span class="turn-label">Turn: <span id="whose-turn" class="whose"></span></span>
       <button id="cancel-edit-inline" class="cancel-edit-inline hidden">✕ Cancel</button>
-      <span id="turn-count" class="turn-count"></span>
     </div>
     <div class="entry-display">
       <span id="qwirkle-badge" class="qwirkle-badge">Q!</span>
@@ -1981,7 +1984,6 @@ const UI = {
     if (whoseTurn) {
       whoseTurn.textContent = Game.state.players[Game.state.currentPlayer].name;
     }
-    document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
   },
 
   renderRaceTrack() {

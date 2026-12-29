@@ -842,6 +842,10 @@ input:focus-visible {
   padding: 0 4px;
 }
 
+.score-entry:not(.edit-mode) .entry-header {
+  display: none;
+}
+
 .entry-header .turn-label {
   font-size: 18px;
   font-weight: 600;

@@ -215,7 +215,6 @@ const UI = {
     if (whoseTurn) {
       whoseTurn.textContent = Game.state.players[Game.state.currentPlayer].name;
     }
-    document.getElementById('turn-count').textContent = `Round ${Game.state.round}`;
   },
 
   renderRaceTrack() {
