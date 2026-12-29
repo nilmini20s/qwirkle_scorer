@@ -932,12 +932,6 @@ input:focus-visible {
   min-height: 54px;
 }
 
-.num-btn:active {
-  filter: brightness(0.92);
-  box-shadow: none;
-  transform: scale(0.97);
-}
-
 .num-btn.pass-turn-btn {
   font-family: var(--font-keyboard) !important;
   font-size: 18px !important;
@@ -994,6 +988,14 @@ input:focus-visible {
   border: 1px solid var(--border);
 }
 
+.qwirkle-prompt button:active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft), inset 0 2px 4px rgba(0, 0, 0, 0.18);
+  transform: translateY(1px) scale(0.97);
+}
+
 .keypad-btn {
   font-family: var(--font-keyboard) !important;
   font-size: 18px !important;
@@ -1001,6 +1003,14 @@ input:focus-visible {
   background: var(--active-border);
   border-color: var(--active-border);
   color: #fff;
+}
+
+.num-btn:active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft), inset 0 2px 4px rgba(0, 0, 0, 0.18);
+  transform: translateY(1px) scale(0.97);
 }
 
 /* top bar */
@@ -1328,6 +1338,13 @@ input:focus-visible {
   font-size: 16px;
   font-weight: 600;
   border-radius: var(--radius);
+}
+
+.keypad-confirm-btn:active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), inset 0 2px 4px rgba(0, 0, 0, 0.18);
+  transform: translateY(1px) scale(0.99);
 }
 
 /* Bottom-sheet modal variant */
