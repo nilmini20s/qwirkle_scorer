@@ -1036,12 +1036,44 @@ input:focus-visible {
 }
 
 .topbar-btns .mute-btn {
-  background: transparent;
-  border: none;
-  font-size: 20px;
-  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 6px 10px;
   cursor: pointer;
   line-height: 1;
+}
+
+.mute-switch {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.2s ease;
+}
+
+.mute-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.mute-btn[aria-checked="true"] .mute-switch {
+  background: var(--danger);
+}
+
+.mute-btn[aria-checked="true"] .mute-switch-knob {
+  transform: translateX(14px);
 }
 
 .topbar-btns .end-game-btn {
@@ -1355,7 +1387,10 @@ input:focus-visible {
   <div class="game-topbar">
     <span class="game-title">Qwirkle Score</span>
     <div class="topbar-btns">
-      <button id="mute-btn" class="mute-btn" aria-label="Toggle sound">🔊</button>
+      <button id="mute-btn" class="mute-btn" role="switch" aria-label="Mute sound" aria-checked="false">
+        <span>Mute</span>
+        <span class="mute-switch" aria-hidden="true"><span class="mute-switch-knob"></span></span>
+      </button>
       <button id="end-game-btn" class="end-game-btn">End Game</button>
     </div>
   </div>
@@ -2279,8 +2314,7 @@ const UI = {
     this.isMuted = localStorage.getItem('qwirkle_muted') === '1';
     const muteBtn = document.getElementById('mute-btn');
     if (muteBtn) {
-      muteBtn.textContent = this.isMuted ? '🔇' : '🔊';
-      muteBtn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+      muteBtn.setAttribute('aria-checked', String(this.isMuted));
       muteBtn.addEventListener('click', () => this.toggleMute());
     }
 
@@ -2303,8 +2337,7 @@ const UI = {
   toggleMute() {
     this.isMuted = !this.isMuted;
     const btn = document.getElementById('mute-btn');
-    btn.textContent = this.isMuted ? '🔇' : '🔊';
-    btn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+    btn.setAttribute('aria-checked', String(this.isMuted));
     localStorage.setItem('qwirkle_muted', this.isMuted ? '1' : '0');
   },
 

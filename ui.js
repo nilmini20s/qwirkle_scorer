@@ -566,8 +566,7 @@ const UI = {
     this.isMuted = localStorage.getItem('qwirkle_muted') === '1';
     const muteBtn = document.getElementById('mute-btn');
     if (muteBtn) {
-      muteBtn.textContent = this.isMuted ? '🔇' : '🔊';
-      muteBtn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+      muteBtn.setAttribute('aria-checked', String(this.isMuted));
       muteBtn.addEventListener('click', () => this.toggleMute());
     }
 
@@ -590,8 +589,7 @@ const UI = {
   toggleMute() {
     this.isMuted = !this.isMuted;
     const btn = document.getElementById('mute-btn');
-    btn.textContent = this.isMuted ? '🔇' : '🔊';
-    btn.setAttribute('aria-label', this.isMuted ? 'Unmute sound' : 'Mute sound');
+    btn.setAttribute('aria-checked', String(this.isMuted));
     localStorage.setItem('qwirkle_muted', this.isMuted ? '1' : '0');
   },
 
